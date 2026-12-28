@@ -3241,6 +3241,32 @@ def _a_bare_name(text):
     return not any(normalize(word) in blocked for word in words)
 
 
+def _a_name_statement_that_is_not_a_name(turn, body, draft):
+    """When the bot asked for her name, a name statement it cannot use is answered by asking for the name again.
+
+    "اسمي مش ملابس" arrived at the name question and was answered "محتاج كام قطعة؟", with the draft dropped: the
+    correction was read as a count question about a line that was already counted. Nothing is stored, the draft
+    keeps every field it had, and the question is the shop's own "ممكن اسمك بالكامل؟".
+    """
+    if draft is None:
+        return turn
+    try:
+        if "customerName" not in (draft.missing_fields() or ()):
+            return turn
+        if not _A_NAME_STATEMENT.search(normalize(body.message or "")):
+            return turn
+        if _customer_slots([body.message or ""], order_open=True).get("customerName"):
+            return turn
+    except Exception:
+        return turn
+    response = getattr(getattr(turn, "execution", None), "response", None)
+    if response is None:
+        return turn
+    kept = OrderManager.modify(draft)
+    return replace(turn, execution=replace(turn.execution, response=response.model_copy(
+        update={"reply": "ممكن اسمك بالكامل؟", "orderDraft": kept})))
+
+
 def _contact_data_without_an_order(turn, body, draft):
     """A phone number or a name with no order open is contact data, not a product search.
 
@@ -6697,6 +6723,10 @@ async def execute_conversation(body,token,data,interpreter,responder,settings):
         turn = _a_collective_question_needs_a_product(turn, body, _prev_reply)
     except Exception as error:
         _log_failure('collective_question_needs_product', error)
+    try:
+        turn = _a_name_statement_that_is_not_a_name(turn, body, locals().get("active"))
+    except Exception as error:
+        _log_failure('name_statement_not_a_name', error)
     try:
         turn = _contact_data_without_an_order(turn, body, locals().get("active"))
     except Exception as error:
