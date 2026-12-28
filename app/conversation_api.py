@@ -928,8 +928,15 @@ def _looks_like_name(text):
             and not value.endswith(("?", "؟")) and not _is_other_intent(value))
 
 
+_A_NAME_STATEMENT = re.compile(r"(?:^|\s)(?:اسمي|اسمى|أنا اسمي|انا اسمي|my name is)(?:\s|$)", re.I)
+
+
 def _looks_like_address(text):
     value = text.strip()
+    # "اسمي مش ملابس" is a name statement, not a delivery address: it was stored as the shipping address and then
+    # submitted with the order. A sentence that says what her name is never says where she lives.
+    if _A_NAME_STATEMENT.search(normalize(value)):
+        return False
     return (len(value) >= 10 and len(value.split()) >= 2 and not value.endswith(("?", "؟"))
             and has_letters(value) and not _is_other_intent(value))
 
@@ -3215,6 +3222,43 @@ def _a_listing_is_not_a_description(turn, body, catalogue, previous_reply):
         return turn
     return replace(turn, execution=replace(turn.execution, response=response.model_copy(
         update={"reply": _WHICH_PRODUCT_ASK, "selection": None})))
+
+
+def _the_reply_is_in_her_language(turn, body, customer_texts, draft, carried_product=None, carried_variant=None):
+    """A customer writing Arabic is answered in Arabic, whatever the model wrote.
+
+    "Gender male" in an Arabic conversation was answered "Got it - ساعه يد (male) at 500 EGP. How many would you
+    like?", and choosing collection was answered with an English order summary. The reply is re-rendered from the
+    draft the Backend attested, in Arabic, instead of being translated by guesswork.
+    """
+    try:
+        if not any(re.search(r"[\u0600-\u06FF]", text or "") for text in (customer_texts or ())):
+            return turn
+        if re.search(r"[\u0600-\u06FF]", body.message or "") is None and re.search(r"[A-Za-z]", body.message or ""):
+            # She wrote this message in Latin letters: franco is Arabic in Latin script and the conversation is
+            # still Arabic, so the rule below still applies - the check is on the conversation, not the message.
+            pass
+    except Exception:
+        return turn
+    response = getattr(getattr(turn, "execution", None), "response", None)
+    reply = getattr(response, "reply", "") or ""
+    if not reply.strip():
+        return turn
+    arabic_letters = len(re.findall(r"[\u0600-\u06FF]", reply))
+    latin_letters = len(re.findall(r"[A-Za-z]", reply))
+    if arabic_letters >= latin_letters:
+        return turn
+    if draft is not None and getattr(draft, "items", None):
+        new_reply = _review_reply(draft, True)
+    else:
+        # The count question still names the line she is looking at, in Arabic: a bare "محتاج كام قطعة؟" under an
+        # English sentence about ساعه يد reads as a different bot answering.
+        _line = str(getattr(carried_product, "name", "") or "")
+        _variant = getattr(carried_variant, "optionValues", None) or {}
+        _label = (" (" + " / ".join(str(value) for value in _variant.values()) + ")") if _variant else ""
+        new_reply = (f"محتاج كام قطعة من {_line}{_label}؟" if _line else "محتاج كام قطعة؟")
+    return replace(turn, execution=replace(turn.execution, response=response.model_copy(
+        update={"reply": new_reply})))
 
 
 def _a_closing_asks_nothing(turn, body):
@@ -6605,6 +6649,11 @@ async def execute_conversation(body,token,data,interpreter,responder,settings):
         turn = _a_collective_question_needs_a_product(turn, body, _prev_reply)
     except Exception as error:
         _log_failure('collective_question_needs_product', error)
+    try:
+        turn = _the_reply_is_in_her_language(turn, body, customer_texts, locals().get("active"),
+                                             locals().get("carried_product"), locals().get("carried_variant"))
+    except Exception as error:
+        _log_failure('reply_language', error)
     try:
         turn = _a_closing_asks_nothing(turn, body)
     except Exception as error:
