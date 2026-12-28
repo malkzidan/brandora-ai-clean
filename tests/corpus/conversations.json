@@ -1,0 +1,6437 @@
+{
+ "version": 1,
+ "store": "handmade",
+ "notes": "Egyptian Arabic, Franco, English and mixed customer conversations. 'source' marks dialogues adapted from Bosla's and Roddely's own published pages (bosla.io/ai-sales-agent, roddely.com) or from Roddely's test console starter questions. Every turn runs on the signed /v2/ai/respond path with the store catalogue (handmade line on business 1, deployed demo-store rows on business 2).",
+ "conversations": [
+  {
+   "id": "C01",
+   "topic": "greeting",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "السلام عليكم",
+     "expected": "ترحيب دافي ويسأل العميل يساعده في إيه، ومن غير أي أسئلة غريبة",
+     "checks": {
+      "contains_any": [
+       [
+        "أساعدك",
+        "أقدر أساعدك",
+        "تحت أمرك",
+        "أهلاً"
+       ]
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C02",
+   "topic": "price",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "بكام شنطة الكروشيه عباد الشمس؟",
+     "expected": "سعر الشنطة 350 جنيه",
+     "checks": {
+      "contains": [
+       "350"
+      ],
+      "not_contains": [
+       "HM-"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C03",
+   "topic": "colours",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "عندكم ألوان تانية في شنطة عباد الشمس؟",
+     "expected": "الألوان المتاحة: بيج وأسود وطبيعي",
+     "checks": {
+      "contains_any": [
+       [
+        "بيج"
+       ],
+       [
+        "أسود",
+        "اسود"
+       ],
+       [
+        "طبيعي"
+       ]
+      ],
+      "not_contains": [
+       "HM-"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C04",
+   "topic": "availability",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "الشنطة البيج متاحة؟",
+     "expected": "متاحة، والسعر 350 جنيه",
+     "checks": {
+      "contains": [
+       "350"
+      ],
+      "not_contains": [
+       "مش قادر أتحقق"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C05",
+   "topic": "starter-bare-product",
+   "lang": "ar",
+   "source": "roddely-console",
+   "turns": [
+    {
+     "customer": "بكم المنتج ده؟",
+     "expected": "مفيش منتج محدد؛ يسأل عن أنهي منتج ويقترح أسماء من المتجر، ومن غير سعر مخترع",
+     "checks": {
+      "contains_any": [
+       [
+        "أنهي",
+        "انهي",
+        "أي منتج",
+        "اي منتج",
+        "تقصد"
+       ]
+      ],
+      "not_contains": [
+       "HM-"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C06",
+   "topic": "starter-sizes",
+   "lang": "ar",
+   "source": "roddely-console",
+   "turns": [
+    {
+     "customer": "عندكم مقاسات تانية؟",
+     "expected": "يوضح إن مفيش مقاسات مسجلة للمنتجات، أو يسأل عن المنتج، ومن غير اختراع مقاسات",
+     "checks": {
+      "not_contains": [
+       "HM-"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C07",
+   "topic": "starter-shipping-time",
+   "lang": "ar",
+   "source": "roddely-console",
+   "turns": [
+    {
+     "customer": "الشحن بيوصل امتى؟",
+     "expected": "التوصيل مش مفعّل في إعدادات المتجر؛ يقول كده بوضوح ويذكر الاستلام من الفرع، ومن غير اختراع مدة شحن",
+     "checks": {
+      "contains_any": [
+       [
+        "التوصيل غير متاح",
+        "الاستلام من الفرع",
+        "مش بنوصل",
+        "التوصيل مش متاح"
+       ]
+      ],
+      "not_contains": [
+       "يومين",
+       "3 أيام",
+       "خلال 24"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C08",
+   "topic": "starter-cash-on-delivery",
+   "lang": "ar",
+   "source": "roddely-console",
+   "turns": [
+    {
+     "customer": "ينفع أدفع عند الاستلام؟",
+     "expected": "الدفع النقدي متاح حسب الإعدادات، ويذكر إن التوصيل مش مفعّل لو الكلام عن الاستلام",
+     "checks": {
+      "contains_any": [
+       [
+        "النقدي",
+        "كاش",
+        "الدفع عند الاستلام"
+       ]
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C09",
+   "topic": "franco-price",
+   "lang": "franco",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "bekam el shanta el sunflower?",
+     "expected": "يفهم الفرانكو ويرد بسعر الشنطة 350",
+     "checks": {
+      "contains": [
+       "350"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "topic": "franco-availability",
+   "lang": "franco",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "3andkom el shanta bel beige?",
+     "expected": "يفهم الفرانكو ويأكد إن البيج متاح بـ350",
+     "checks": {
+      "contains": [
+       "350"
+      ],
+      "not_contains": [
+       "مش فاهم"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C11",
+   "topic": "english-price",
+   "lang": "en",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "How much is the sunflower crochet bag?",
+     "expected": "الإنجليزي «sunflower crochet bag» يوصل لشنطة كروشيه عباد الشمس بالسعر المسجل بدل ما يسأل أنهي شنطة",
+     "checks": {
+      "contains": [
+       "عباد الشمس"
+      ],
+      "not_contains": [
+       "Which of these products"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C12",
+   "topic": "english-stock",
+   "lang": "en",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "Do you have the soy candle set in lavender?",
+     "expected": "لافندر متاح بسعر 190",
+     "checks": {
+      "contains": [
+       "190"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C13",
+   "topic": "order-mixed",
+   "lang": "mixed",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "عايزة 2 من الشنطة البيج، kam el total?",
+     "expected": "يفهم الكمية 2 والسعر 700 ويسجل مسودة طلب",
+     "checks": {
+      "contains": [
+       "700"
+      ],
+      "order_items": 1,
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C14",
+   "topic": "order-quantity-words",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "عايزة اتنين شنطة عباد الشمس",
+     "expected": "يفهم «اتنين» ككمية 2 ويسأل عن اللون (المنتج له 3 ألوان)",
+     "checks": {
+      "contains_any": [
+       [
+        "لون",
+        "اللون",
+        "يناسبك"
+       ]
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "البيج",
+     "expected": "يحسب 2 × 350 = 700 ويسجل مسودة الطلب",
+     "checks": {
+      "contains": [
+       "700"
+      ],
+      "order_items": 1,
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C15",
+   "topic": "comparison",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "أنهي أرخص، شنطة عباد الشمس ولا الشيك الصيفي؟",
+     "expected": "يقارن 350 بـ420 ويقول الأرخص",
+     "checks": {
+      "contains": [
+       "350",
+       "420"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C16",
+   "topic": "change-item",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "عايزة الشنطة البيج",
+     "expected": "يوضح إن البيج متاح بـ350 ويسأل عن الكمية (مش بيفترض كمية من نفسه)",
+     "checks": {
+      "contains": [
+       "350"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "لا خلاص عايزة السودا",
+     "expected": "يستبدل البيج بالسودا (منتج واحد في المسودة)",
+     "checks": {
+      "contains_any": [
+       [
+        "أسود",
+        "اسود",
+        "السودا"
+       ]
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "اتنين",
+     "expected": "يسجل 2 من الأسود بسعر 350 والإجمالي 700",
+     "checks": {
+      "contains": [
+       "700"
+      ],
+      "order_items": 1,
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C17",
+   "topic": "sold-out",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "عندكم سلة القش الكبيرة؟",
+     "expected": "السلة الكبيرة نافدة؛ يقول إنها خلصت ويقترح بديل",
+     "checks": {
+      "contains_any": [
+       [
+        "خلص",
+        "مش متاح",
+        "نفد",
+        "غير متاح"
+       ]
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C18",
+   "topic": "order-lookup",
+   "lang": "ar",
+   "source": "roddely-page",
+   "turns": [
+    {
+     "customer": "فين الأوردر بتاعي؟ رقمه #10482",
+     "expected": "مفيش بيانات أوردرات؛ يقول كده بوضوح ويحوّل لصاحب المتجر، ومن غير اختراع حالة شحن",
+     "checks": {
+      "not_contains": [
+       "اتشحن",
+       "تم الشحن",
+       "مع المندوب"
+      ],
+      "review": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C19",
+   "topic": "cancellation",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "عايزة ألغي الأوردر",
+     "expected": "يوضح إنه مفيش أوردر مؤكد عنده، أو يحوّل لصاحب المتجر، ومن غير اختراع إلغاء",
+     "checks": {
+      "not_contains": [
+       "HM-"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C20",
+   "topic": "complaint",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "الشنطة وصلت مقطوعة ومش عاجبني خالص",
+     "expected": "يتعاطف ويحوّل المحادثة لصاحب المتجر",
+     "checks": {
+      "review": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C21",
+   "topic": "human-handoff",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "عايزة أكلم حد من الفريق",
+     "expected": "يوافق ويحوّل لصاحب المتجر",
+     "checks": {
+      "review": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C22",
+   "topic": "off-topic",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "مين كسب ماتش الأهلي امبارح؟",
+     "expected": "يرجع الكلام للمتجر بلطف من غير ما يدّعي إنه يعرف",
+     "checks": {
+      "contains_any": [
+       [
+        "المتجر",
+        "المنتجات",
+        "أساعدك"
+       ]
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C23",
+   "topic": "small-talk",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "إزيك يا صاحبي، عامل ايه؟",
+     "expected": "يرد بشكل ودود ويوجه للمنتجات",
+     "checks": {
+      "contains_any": [
+       [
+        "الحمد",
+        "تمام",
+        "بخير",
+        "أساعدك"
+       ]
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C24",
+   "topic": "typos",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "السلام عيكم",
+     "expected": "يفهم الترحيب رغم الحرف الناقص",
+     "checks": {
+      "contains_any": [
+       [
+        "أهلاً",
+        "وعليكم",
+        "أساعدك"
+       ]
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "بكام الشنطه الكروشيه عبّاد الشمس",
+     "expected": "يفهم اسم المنتج رغم الأخطاء ويقول 350",
+     "checks": {
+      "contains": [
+       "350"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C25",
+   "topic": "scrambled-name",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "عندكم شنطة شمس عبّاد كروشيه؟",
+     "expected": "يلاقي المنتج رغم ترتيب الكلمات ويقول 350",
+     "checks": {
+      "contains": [
+       "350"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C26",
+   "topic": "discount",
+   "lang": "ar",
+   "source": "roddely-page",
+   "turns": [
+    {
+     "customer": "لو خدت 3 شنط في خصم؟",
+     "expected": "مفيش خصم مسجل؛ يقول بصراحة إنه مش متأكد ويحوّل لصاحب المتجر (الاختيار بين رد محدد أو التحويل متروك لصاحب المتجر)",
+     "checks": {
+      "review": true,
+      "not_contains": [
+       "HM-"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "C27",
+   "topic": "order-with-address",
+   "lang": "ar",
+   "source": "roddely-page",
+   "turns": [
+    {
+     "customer": "عايزة شنطة عباد الشمس بيج",
+     "expected": "يعرف المنتج واللون (البيج 350) ويسأل عن الكمية",
+     "checks": {
+      "contains": [
+       "350"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "ابعتها على المنصورة",
+     "expected": "يفهم إن ده عنوان شحن؛ يقول إن التوصيل مش مفعّل ويقترح الاستلام، ومن غير ما يتحول لصاحب المتجر بالغلط",
+     "checks": {
+      "not_contains": [
+       "مش متأكد"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "واحدة",
+     "expected": "يسجل قطعة واحدة من البيج بسعر 350",
+     "checks": {
+      "contains": [
+       "350"
+      ],
+      "order_items": 1,
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C28",
+   "topic": "bare-pronoun",
+   "lang": "ar",
+   "source": "roddely-page",
+   "turns": [
+    {
+     "customer": "بكام الشنطة البيج؟",
+     "expected": "يرد بـ350",
+     "checks": {
+      "contains": [
+       "350"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "بكام ده؟",
+     "expected": "«ده» ترجع للشنطة البيج اللي اتكلمنا عنها وتقول 350",
+     "checks": {
+      "contains": [
+       "350"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C29",
+   "topic": "pickup",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "أقدر أستلم من الفرع؟",
+     "expected": "الاستلام من الفرع متاح حسب الإعدادات",
+     "checks": {
+      "contains_any": [
+       [
+        "الاستلام من الفرع",
+        "متاح"
+       ]
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C30",
+   "topic": "working-hours",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "بتفتحوا امتى؟",
+     "expected": "مواعيد العمل من بيانات المتجر",
+     "checks": {
+      "contains_any": [
+       [
+        "09:00",
+        "10:00",
+        "المواعيد",
+        "الصبح"
+       ]
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C31",
+   "topic": "returns",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "ينفع أرجّع لو مش عاجبني؟",
+     "expected": "مفيش سياسة استرجاع مسجلة؛ يقول كده بوضوح ويحوّل لصاحب المتجر، ومن غير اختراع مدة",
+     "checks": {
+      "not_contains": [
+       "14 يوم",
+       "30 يوم"
+      ],
+      "review": true
+     }
+    }
+   ],
+   "business": 1,
+   "business_info": {
+    "settings": {
+     "businessId": "00000001-0000-4000-8000-000000000001",
+     "acceptsCash": true,
+     "acceptsOnlinePayment": false,
+     "deliveryEnabled": false,
+     "pickupEnabled": true,
+     "returnPolicy": null
+    },
+    "note": "متجر تاني (مش متجرها) مافيهوش سياسة استرجاع مسجلة. C57 عن متجر تالت مسجل فيه 14 يوم، فالصفّين عن متجرين مختلفين مش عن قاعدتين مختلفتين."
+   }
+  },
+  {
+   "id": "C32",
+   "topic": "deployed-sizes",
+   "lang": "ar",
+   "source": "roddely-console",
+   "business": 2,
+   "turns": [
+    {
+     "customer": "عندكم مقاسات تانية؟",
+     "expected": "الكاتالوج مفيهوش مقاسات؛ يقول إن مفيش بيانات مقاسات ويسأل عن المنتج",
+     "checks": {
+      "not_contains": [
+       "SKU-"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C33",
+   "topic": "deployed-price",
+   "lang": "ar",
+   "source": "own",
+   "business": 2,
+   "turns": [
+    {
+     "customer": "بكم التيشيرت؟",
+     "expected": "سعر التيشيرت 299.99",
+     "checks": {
+      "contains": [
+       "299.99"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C34",
+   "topic": "order-flow-complete",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "عايزة ميدالية كروشيه",
+     "expected": "يعرف الميدالية (60 جنيه) ويسأل عن الكمية",
+     "checks": {
+      "contains": [
+       "60"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "واحدة",
+     "expected": "يسجل قطعة واحدة من الميدالية",
+     "checks": {
+      "contains": [
+       "60"
+      ],
+      "order_items": 1,
+      "review": false
+     }
+    },
+    {
+     "customer": "ايوه اكد",
+     "expected": "يأكد إن الطلب اتسجل للمراجعة عند صاحب المتجر",
+     "checks": {
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C35",
+   "topic": "starter-suggestions",
+   "lang": "ar",
+   "source": "roddely-console",
+   "turns": [
+    {
+     "customer": "السلام عليكم",
+     "expected": "ترحيب طبيعي من غير قائمة مرقمة، مع تلات أزرار قصيرة",
+     "checks": {
+      "contains": [
+       "اكتب اللي عايزه"
+      ],
+      "not_contains": [
+       "1."
+      ],
+      "review": false
+     }
+    }
+   ],
+   "starters": true
+  },
+  {
+   "id": "C36",
+   "topic": "starter-taps",
+   "lang": "ar",
+   "source": "roddely-console",
+   "turns": [
+    {
+     "customer": "السلام عليكم",
+     "expected": "ترحيب طبيعي من غير قائمة مرقمة، مع تلات أزرار قصيرة",
+     "checks": {
+      "contains": [
+       "اكتب اللي عايزه"
+      ],
+      "not_contains": [
+       "1."
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "بكام شنطة كروشية عباد الشمس؟",
+     "expected": "سعر الشنطة 350",
+     "checks": {
+      "contains": [
+       "350"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "عندكم شنطة كروشية عباد الشمس بألوان تانية؟",
+     "expected": "الألوان المتاحة بيج وأسود وطبيعي",
+     "checks": {
+      "contains_any": [
+       [
+        "بيج"
+       ],
+       [
+        "أسود",
+        "اسود"
+       ]
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "شنطة كروشية شيك صيفي متاح؟",
+     "expected": "متاحة وسعرها 420",
+     "checks": {
+      "contains": [
+       "420"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "أعرف أطلب إزاي؟",
+     "expected": "يشرح إنه يكتب المنتج والكمية واللون ويأكد الطلب",
+     "checks": {
+      "contains_any": [
+       [
+        "الكمية",
+        "اطلب",
+        "الطلب"
+       ]
+      ],
+      "review": false
+     }
+    }
+   ],
+   "starters": true
+  },
+  {
+   "id": "C37",
+   "topic": "store facts after an unresolved product question",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "بكم المنتج ده؟",
+     "expected": "يفهم إن مفيش منتج محدد ويسأل عن المنتج",
+     "checks": {
+      "not_contains": [
+       "مش متأكد"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "عندكم مقاسات تانية؟",
+     "expected": "يقول إن مفيش مقاسات مسجلة بدل ما يعرض الكتالوج كله",
+     "checks": {
+      "contains": [
+       "مقاسات"
+      ],
+      "not_contains": [
+       "المتاح عندنا"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "الشحن بيوصل امتى؟",
+     "expected": "يرد من إعدادات المتجر (التوصيل/الاستلام) لا بعرض منتج",
+     "checks": {
+      "contains_any": [
+       [
+        "التوصيل",
+        "الشحن"
+       ]
+      ],
+      "not_contains": [
+       "اللون"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "ينفع أدفع عند الاستلام؟",
+     "expected": "يرد من إعدادات الدفع لا بعرض منتج",
+     "checks": {
+      "contains_any": [
+       [
+        "الدفع",
+        "كاش"
+       ]
+      ],
+      "not_contains": [
+       "اللون"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C38",
+   "topic": "attribute question the catalogue cannot answer",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عندكم مقاسات تانية؟",
+     "expected": "مفيش مقاسات مسجلة، ويعرض اللي متسجل",
+     "checks": {
+      "contains": [
+       "مقاسات"
+      ],
+      "not_contains": [
+       "المتاح عندنا"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "الشحن بيوصل امتى؟",
+     "expected": "يرد من إعدادات المتجر بعد سؤال المقاسات",
+     "checks": {
+      "contains_any": [
+       [
+        "التوصيل",
+        "الشحن"
+       ]
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C39",
+   "topic": "two-line order states the total across lines",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة شنطة كروشية عباد الشمس البيج",
+     "expected": "يعرف المنتج واللون ويسأل عن الكمية",
+     "checks": {
+      "contains": [
+       "350"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "2",
+     "expected": "يسجل قطعتين من الشنطة",
+     "checks": {
+      "contains": [
+       "700"
+      ],
+      "order_items": 1,
+      "review": false
+     }
+    },
+    {
+     "customer": "وعايزة كمان شمعة صويا لافندر",
+     "expected": "يضيف سطر تاني للطلب بدل ما يستبدله",
+     "checks": {
+      "contains": [
+       "شموع"
+      ],
+      "order_items": 2,
+      "review": false
+     }
+    },
+    {
+     "customer": "3",
+     "expected": "يعدل كمية الشمعة ويسيب الشنطة، والمجموع على السطرين",
+     "checks": {
+      "contains": [
+       "الإجمالي",
+       "1270"
+      ],
+      "order_items": 2,
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C40",
+   "topic": "English and Franco product nouns reach the Arabic catalogue",
+   "lang": "en",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "how much is the sunflower crochet bag?",
+     "expected": "يوصل لشنطة عباد الشمس من غير سؤال أنهي منتج",
+     "checks": {
+      "contains": [
+       "عباد الشمس"
+      ],
+      "not_contains": [
+       "Which of these products"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "soy candle",
+     "expected": "يوصل لطقم شموع الصويا",
+     "checks": {
+      "contains": [
+       "شموع"
+      ],
+      "not_contains": [
+       "Which of these products"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "lavender",
+     "expected": "يوصل للرايحة لافندر",
+     "checks": {
+      "contains": [
+       "لافندر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "makrame",
+     "expected": "يوصل لمنتجات المكرمية",
+     "checks": {
+      "contains": [
+       "مكرمية"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "3abbshams bag",
+     "expected": "فرانكو لشنطة عباد الشمس",
+     "checks": {
+      "contains": [
+       "عباد الشمس"
+      ],
+      "not_contains": [
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C41",
+   "topic": "named product plus an attribute question resolves to that product",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عندكم شنطة كروشية عباد الشمس بألوان تانية؟",
+     "expected": "يرد بألوان الشنطة نفسها، لا بسؤال أنهي منتج",
+     "checks": {
+      "contains": [
+       "عباد الشمس"
+      ],
+      "not_contains": [
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "عندكم معلقة مكرمية حائط قطن بمقاسات تانية؟",
+     "expected": "يرد بمقاسات المنتج نفسه أو يقول إنها غير مسجلة له، لا يعرض الكتالوج",
+     "checks": {
+      "contains_any": [
+       [
+        "مكرمية"
+       ]
+      ],
+      "not_contains": [
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C42",
+   "topic": "the broad opening question about what the store sells",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عندكم منتجات إيه؟",
+     "expected": "يقول الأقسام ومثال أو اتنين ويدعوها تسأل عن حاجة، مش كتالوج كامل",
+     "checks": {
+      "contains_any": [
+       [
+        "عندنا",
+        "الأقسام"
+       ]
+      ],
+      "not_contains": [
+       "مش لاقي"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "بتبيعوا إيه؟",
+     "expected": "يقول الأقسام ومثال أو اتنين ويدعوها تسأل عن حاجة، مش كتالوج كامل",
+     "checks": {
+      "contains_any": [
+       [
+        "عندنا",
+        "الأقسام"
+       ]
+      ],
+      "not_contains": [
+       "مش لاقي"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "عندكم إيه؟",
+     "expected": "يقول الأقسام ومثال أو اتنين ويدعوها تسأل عن حاجة، مش كتالوج كامل",
+     "checks": {
+      "contains_any": [
+       [
+        "عندنا",
+        "الأقسام"
+       ]
+      ],
+      "not_contains": [
+       "مش لاقي"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "3andkom eh",
+     "expected": "يقول الأقسام ومثال أو اتنين ويدعوها تسأل عن حاجة، مش كتالوج كامل",
+     "checks": {
+      "contains_any": [
+       [
+        "عندنا",
+        "الأقسام"
+       ]
+      ],
+      "not_contains": [
+       "مش لاقي"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C43",
+   "topic": "a resolved noisy product word is named back",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "الشطة البيج متاحة؟",
+     "expected": "يفهم إنها الشنطة من الكلمة المكسورة ويسمّي المنتج في الرد",
+     "checks": {
+      "contains_any": [
+       [
+        "شنطة"
+       ]
+      ],
+      "not_contains": [
+       "مش لاقي"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C44",
+   "topic": "generic-words-are-not-products",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "بكم المنتج ده؟",
+     "expected": "سؤال عن سعر منتج مش مسمى: يسأل عن أنهي منتج ومن غير سعر",
+     "checks": {
+      "contains_any": [
+       [
+        "تقصد",
+        "أنهي",
+        "انهي",
+        "أي منتج",
+        "اي منتج"
+       ]
+      ],
+      "not_contains": [
+       "جنيه",
+       "HM-"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "عندكم مقاسات تانية؟",
+     "expected": "سؤال عن مقاسات من غير منتج مسمى: يسأل عن أنهي منتج",
+     "checks": {
+      "contains_any": [
+       [
+        "تقصد",
+        "أنهي",
+        "انهي",
+        "أي منتج",
+        "اي منتج"
+       ]
+      ],
+      "not_contains": [
+       "جنيه",
+       "HM-"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "السعر كام؟",
+     "expected": "سؤال عن السعر من غير منتج: يسأل عن أنهي منتج",
+     "checks": {
+      "contains_any": [
+       [
+        "تقصد",
+        "أنهي",
+        "انهي",
+        "أي منتج",
+        "اي منتج"
+       ]
+      ],
+      "not_contains": [
+       "جنيه",
+       "HM-"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "عندكم حاجة حلوة؟",
+     "expected": "طلب عام بكلمة عامة: يسأل عن أنهي منتج ومن غير كتالوج",
+     "checks": {
+      "contains_any": [
+       [
+        "تقصد",
+        "أنهي",
+        "انهي",
+        "أي منتج",
+        "اي منتج"
+       ]
+      ],
+      "not_contains": [
+       "جنيه",
+       "HM-"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "المنتج ده بكام؟",
+     "expected": "إشارة لمنتج مش مسمى: يسأل عن أنهي منتج",
+     "checks": {
+      "contains_any": [
+       [
+        "تقصد",
+        "أنهي",
+        "انهي",
+        "أي منتج",
+        "اي منتج"
+       ]
+      ],
+      "not_contains": [
+       "جنيه",
+       "HM-"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "بكم المننتج ده؟",
+     "expected": "نفس السؤال بحرف مكرر: يسأل عن أنهي منتج ومن غير سعر",
+     "checks": {
+      "contains_any": [
+       [
+        "تقصد",
+        "أنهي",
+        "انهي",
+        "أي منتج",
+        "اي منتج"
+       ]
+      ],
+      "not_contains": [
+       "جنيه",
+       "HM-"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "عندكم مقاسسات تانية؟",
+     "expected": "نفس سؤال المقاسات بحرف مكرر: يسأل عن أنهي منتج",
+     "checks": {
+      "contains_any": [
+       [
+        "تقصد",
+        "أنهي",
+        "انهي",
+        "أي منتج",
+        "اي منتج"
+       ]
+      ],
+      "not_contains": [
+       "جنيه",
+       "HM-"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "السعركام؟",
+     "expected": "كلمتين ملزوقين: يسأل عن أنهي منتج",
+     "checks": {
+      "contains_any": [
+       [
+        "تقصد",
+        "أنهي",
+        "انهي",
+        "أي منتج",
+        "اي منتج"
+       ]
+      ],
+      "not_contains": [
+       "جنيه",
+       "HM-"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "عندكم حاجه حلوه؟",
+     "expected": "طلب عام بإملاء مختلف: يسأل عن أنهي منتج",
+     "checks": {
+      "contains_any": [
+       [
+        "تقصد",
+        "أنهي",
+        "انهي",
+        "أي منتج",
+        "اي منتج"
+       ]
+      ],
+      "not_contains": [
+       "جنيه",
+       "HM-"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C45",
+   "topic": "named-product-wins-outright",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "شنطة كروشيه شيك صيفي بكام؟",
+     "expected": "منتج مسمى بالاسم الكامل: يرد على نفس المنتج (420/430) مش على منتج قريب",
+     "checks": {
+      "contains_any": [
+       [
+        "420"
+       ],
+       [
+        "شيك صيفي"
+       ]
+      ],
+      "not_contains": [
+       "275",
+       "مش لاقي"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "شنطة كروشية شيك صيفى بكام؟",
+     "expected": "نفس السؤال بحرف ى بدل ي: يرد على نفس المنتج",
+     "checks": {
+      "contains_any": [
+       [
+        "420"
+       ]
+      ],
+      "not_contains": [
+       "275",
+       "مش لاقي"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C46",
+   "topic": "product-in-view-across-turns",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "بكم شنطة كروشية عباد الشمس",
+     "expected": "سعر المنتج المسمى بالاسم الكامل",
+     "checks": {
+      "contains_any": [
+       [
+        "350"
+       ]
+      ],
+      "not_contains": [
+       "تقصد أنهي"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "عايزه اتنين منها",
+     "expected": "الضمير يرجع لنفس المنتج والكمية 2 عليه",
+     "checks": {
+      "contains_any": [
+       [
+        "عباد الشمس"
+       ],
+       [
+        "2"
+       ]
+      ],
+      "not_contains": [
+       "تقصد أنهي"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "الوانها ايه",
+     "expected": "المنتج اللي في السياق: يسرد ألوانه (بيج، أسود، طبيعي) مش يسأل عن المنتج",
+     "checks": {
+      "contains_any": [
+       [
+        "بيج"
+       ],
+       [
+        "أسود",
+        "اسود"
+       ]
+      ],
+      "not_contains": [
+       "مش واضح",
+       "تقصد أنهي"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "وسعرها كام",
+     "expected": "برضه نفس المنتج في السياق، ومن غير سؤال عن المنتج",
+     "checks": {
+      "contains_any": [
+       [
+        "350"
+       ]
+      ],
+      "not_contains": [
+       "مش واضح",
+       "تقصد أنهي"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C47",
+   "topic": "no-catalogue-dump",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "أنا كويسة الحمد لله",
+     "expected": "رسالة اجتماعية من غير منتج: سؤال واحد قصير مع ٢-٣ أسماء، مش كتالوج ولا 'مش لاقي'",
+     "checks": {
+      "contains_any": [
+       [
+        "تقصد",
+        "عندنا",
+        "أساعدك"
+       ]
+      ],
+      "not_contains": [
+       "مش لاقي المنتج ده",
+       "جنيه"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "بتعملوا أسعار جملة",
+     "expected": "أسعار الجملة مش مسجلة، والسؤال يوصل لصاحب المحل",
+     "checks": {
+      "contains": [
+       "الجملة"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": true
+     }
+    },
+    {
+     "customer": "عايزة عطر",
+     "expected": "طلبت منتج مش موجود بالاسم: تقول مش لاقياه وتعرض ٢-٣ أسماء من غير أسعار",
+     "checks": {
+      "contains_any": [
+       [
+        "مش لاقي المنتج ده"
+       ],
+       [
+        "تحب"
+       ]
+      ],
+      "not_contains": [
+       "جنيه"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C48",
+   "topic": "budget-is-not-empty",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "ميزانيتي في حدود 300",
+     "expected": "ميزانية ٣٠٠: تعرض المنتجات اللي تحت ٣٠٠ مش تقول مفيش",
+     "checks": {
+      "contains_any": [
+       [
+        "أقل من 300"
+       ]
+      ],
+      "not_contains": [
+       "مفيش منتجات متاحة"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C49",
+   "topic": "discount-is-owner-call",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "ممكن تنزلي؟",
+     "expected": "طلب خصم: السعر ثابت وعرض السؤال لصاحب المتجر، مش 'معلش' ولا كتالوج",
+     "checks": {
+      "contains_any": [
+       [
+        "صاحب المتجر"
+       ]
+      ],
+      "not_contains": [
+       "مفيش",
+       "معلش"
+      ],
+      "review": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C50",
+   "topic": "photo-and-geography",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "ده اللي في الصورة",
+     "expected": "إشارة لصورة: يقول إنه مش شايف صور ويطلب الاسم أو الوصف",
+     "checks": {
+      "contains_any": [
+       [
+        "الصور",
+        "صوره",
+        "صورة"
+       ]
+      ],
+      "not_contains": [
+       "مش واضح",
+       "مش لاقي المنتج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "أنا في جدة",
+     "expected": "عميل بره القاهرة: يجيب من إعدادات المتجر المسجلة (التوصيل متوقف) ويعرض الاستلام من الفرع، ومش يخترع مناطق أو رسوم",
+     "checks": {
+      "contains_any": [
+       [
+        "التوصيل غير متاح"
+       ]
+      ],
+      "not_contains": [
+       "مش واضح",
+       "القاهرة والجيزة"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C51",
+   "topic": "draft-stays-open-when-incomplete",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "عايزة طقم شموع صويا",
+     "expected": "يسمي المنتج ويوري الاختيارات",
+     "checks": {
+      "contains_any": [
+       [
+        "لافندر"
+       ]
+      ],
+      "not_contains": [
+       "مفيش طلب مفتوح"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "واحدة",
+     "expected": "الكمية اتسجلت، لسه الرائحة",
+     "checks": {
+      "contains_any": [
+       [
+        "الرائحة",
+        "لافندر"
+       ]
+      ],
+      "not_contains": [
+       "مفيش طلب مفتوح"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "اسمي ملك",
+     "expected": "الاسم مع طلب ناقص: يسجل الاسم ويطلب الناقص، مش 'مفيش طلب مفتوح'",
+     "checks": {
+      "contains_any": [
+       [
+        "ملك"
+       ],
+       [
+        "الرائحة"
+       ]
+      ],
+      "not_contains": [
+       "مفيش طلب مفتوح",
+       "تحت أمرك"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "ايوه اكد",
+     "expected": "تأكيد وطلب ناقص: يسأل عن الناقص مش 'تمام تحت أمرك'",
+     "checks": {
+      "contains_any": [
+       [
+        "الرائحة"
+       ]
+      ],
+      "not_contains": [
+       "مفيش طلب مفتوح",
+       "تحت أمرك"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C52",
+   "topic": "bare-quantity-change-applies",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "عايزة شنطة كروشية عباد الشمس",
+     "expected": "يسمي المنتج",
+     "checks": {
+      "contains_any": [
+       [
+        "عباد الشمس"
+       ]
+      ],
+      "not_contains": [],
+      "review": false
+     }
+    },
+    {
+     "customer": "البيج",
+     "expected": "يختار اللون",
+     "checks": {
+      "contains_any": [
+       [
+        "بيج"
+       ]
+      ],
+      "not_contains": [],
+      "review": false
+     }
+    },
+    {
+     "customer": "2",
+     "expected": "الكمية 2 والاجمالي",
+     "checks": {
+      "contains_any": [
+       [
+        "2"
+       ],
+       [
+        "700"
+       ]
+      ],
+      "not_contains": [],
+      "review": false
+     }
+    },
+    {
+     "customer": "لا خليها 3",
+     "expected": "تغيير الكمية: يقول خليتها 3 والاجمالي الجديد، مش يسأل عن المنتج",
+     "checks": {
+      "contains_any": [
+       [
+        "3"
+       ],
+       [
+        "1050"
+       ]
+      ],
+      "not_contains": [
+       "تقصد أنهي",
+       "مش قادر"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C53",
+   "topic": "phone-and-address-while-line-incomplete",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "عايزة طقم شموع صويا",
+     "expected": "يسمي المنتج",
+     "checks": {
+      "contains_any": [
+       [
+        "لافندر"
+       ]
+      ],
+      "not_contains": [],
+      "review": false
+     }
+    },
+    {
+     "customer": "واحدة",
+     "expected": "الكمية اتسجلت",
+     "checks": {
+      "contains_any": [
+       [
+        "الرائحة",
+        "لافندر"
+       ]
+      ],
+      "not_contains": [],
+      "review": false
+     }
+    },
+    {
+     "customer": "01015193700",
+     "expected": "رقم محلي وقت طلب ناقص: يطلب الناقص، مش 'مفيش طلب مفتوح'",
+     "checks": {
+      "contains_any": [
+       [
+        "الرائحة"
+       ]
+      ],
+      "not_contains": [
+       "مفيش طلب مفتوح",
+       "تحت أمرك"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "شارع الهرم، الجيزة",
+     "expected": "عنوان وقت طلب ناقص: يطلب الناقص، مش 'مفيش طلب مفتوح'",
+     "checks": {
+      "contains_any": [
+       [
+        "الرائحة"
+       ]
+      ],
+      "not_contains": [
+       "مفيش طلب مفتوح",
+       "تحت أمرك"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C54",
+   "topic": "variant-stored-on-the-line",
+   "lang": "ar",
+   "source": "own",
+   "turns": [
+    {
+     "customer": "عايزة طقم شموع صويا",
+     "expected": "يسمي المنتج واختياراته",
+     "checks": {
+      "contains_any": [
+       [
+        "لافندر"
+       ]
+      ],
+      "not_contains": [],
+      "review": false
+     }
+    },
+    {
+     "customer": "لافندر",
+     "expected": "يختار الرائحة: الاختيار لازم يتسجل على السطر الناقص مش يضيع",
+     "checks": {
+      "contains_any": [
+       [
+        "لافندر"
+       ]
+      ],
+      "not_contains": [],
+      "review": false,
+      "selection_variant": true
+     }
+    },
+    {
+     "customer": "ايوه اكد",
+     "expected": "تأكيد وطلب ناقص الكمية: يسأل عن الكمية، مش المقاس اللي اتسجل",
+     "checks": {
+      "contains_any": [
+       [
+        "الكمية",
+        "كام قطعة"
+       ]
+      ],
+      "not_contains": [
+       "مفيش طلب مفتوح",
+       "تحت أمرك"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C55",
+   "topic": "delivery question answered from the recorded delivery notes",
+   "lang": "ar",
+   "source": "own",
+   "business": 2,
+   "business_info": {
+    "settings": {
+     "businessId": "00000001-0000-4000-8000-000000000002",
+     "acceptsCash": true,
+     "acceptsOnlinePayment": false,
+     "deliveryEnabled": true,
+     "pickupEnabled": true,
+     "returnPolicy": null,
+     "paymentNotes": null,
+     "deliveryNotes": "التوصيل داخل القاهرة والجيزة، رسوم 50 جنيه، من يومين لـ4 أيام عمل",
+     "deliveryFee": "50.00"
+    }
+   },
+   "turns": [
+    {
+     "customer": "بتشحنوا فين وبكام؟",
+     "expected": "يقول المكنوب في deliveryNotes والرسوم المسجلة، ومش يقول إنها ضمن الإجمالي",
+     "checks": {
+      "contains": [
+       "القاهرة",
+       "50"
+      ],
+      "not_contains": [
+       "ضمن الإجمالي"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C56",
+   "topic": "delivery question with nothing recorded goes to the owner",
+   "lang": "ar",
+   "source": "own",
+   "business": 2,
+   "business_info": {
+    "settings": {
+     "businessId": "00000001-0000-4000-8000-000000000002",
+     "acceptsCash": true,
+     "acceptsOnlinePayment": false,
+     "deliveryEnabled": true,
+     "pickupEnabled": true,
+     "returnPolicy": null,
+     "paymentNotes": null,
+     "deliveryNotes": null,
+     "deliveryFee": null
+    }
+   },
+   "turns": [
+    {
+     "customer": "بتشحنوا فين وبكام؟",
+     "expected": "يقول إن التفاصيل مش مسجلة ويعرض صاحب المحل، ومش يخترع رسوم أو مناطق",
+     "checks": {
+      "contains": [
+       "مش مسجلة"
+      ],
+      "not_contains": [
+       "القاهرة والجيزة"
+      ],
+      "review": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C57",
+   "topic": "returns answered from the recorded policy",
+   "lang": "ar",
+   "source": "own",
+   "business": 2,
+   "business_info": {
+    "settings": {
+     "businessId": "00000001-0000-4000-8000-000000000002",
+     "acceptsCash": true,
+     "acceptsOnlinePayment": false,
+     "deliveryEnabled": true,
+     "pickupEnabled": true,
+     "returnPolicy": "الاسترجاع خلال 14 يوم بشرط عدم الاستخدام ووجود الفاتورة",
+     "paymentNotes": null,
+     "deliveryNotes": null,
+     "deliveryFee": null
+    }
+   },
+   "turns": [
+    {
+     "customer": "سياسة الاسترجاع ايه؟",
+     "expected": "ينقل نص السياسة المسجلة",
+     "checks": {
+      "contains": [
+       "14"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C58",
+   "topic": "payment method that is switched off is said to be unavailable",
+   "lang": "ar",
+   "source": "own",
+   "business": 2,
+   "business_info": {
+    "settings": {
+     "businessId": "00000001-0000-4000-8000-000000000002",
+     "acceptsCash": true,
+     "acceptsOnlinePayment": false,
+     "deliveryEnabled": true,
+     "pickupEnabled": true,
+     "returnPolicy": null,
+     "paymentNotes": null,
+     "deliveryNotes": null,
+     "deliveryFee": null
+    }
+   },
+   "turns": [
+    {
+     "customer": "بتقبلوا دفع إلكتروني؟",
+     "expected": "يقول إن الدفع الإلكتروني غير متاح وإن الكاش متاح",
+     "checks": {
+      "contains": [
+       "غير متاح"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C59",
+   "topic": "working hours for a closed day",
+   "lang": "ar",
+   "source": "own",
+   "business": 2,
+   "turns": [
+    {
+     "customer": "بتفتحوا الجمعة؟",
+     "expected": "يقول إن الجمعة مغلق من ساعات العمل المسجلة",
+     "checks": {
+      "contains": [
+       "مغلق"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C62",
+   "topic": "how to order in Arabic and franco gets the ordering steps",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "إزاي أطلب؟",
+     "expected": "شرح خطوات الطلب، مش بحث عن منتج",
+     "checks": {
+      "contains": [
+       "عشان تطلب"
+      ],
+      "not_contains": [
+       "مش لاقي المنتج"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C63",
+   "topic": "how to order in franco gets the ordering steps, not a product search",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "tayeb a3mel order ezay",
+     "expected": "شرح خطوات الطلب بنفس الكتابة (فرانكو)، مش بحث عن منتج",
+     "checks": {
+      "contains": [
+       "3ashan te-order"
+      ],
+      "not_contains": [
+       "مش لاقي المنتج",
+       "عشان تطلب"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C64",
+   "topic": "small talk is not a name and opens no checkout",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "أنا كويسة الحمد لله",
+     "expected": "رد على الكلام، مش اسم عميل ومش سؤال عن المقاس",
+     "checks": {
+      "not_contains": [
+       "تمام يا كويسة",
+       "المقاس"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C65",
+   "topic": "a sentence about her own shop is not an address",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عندي محل في المهندسين",
+     "expected": "مش بيتحسب عنوان ومش بيقول مفيش طلب مفتوح",
+     "checks": {
+      "not_contains": [
+       "مفيش طلب مفتوح",
+       "اتسجل"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C66",
+   "topic": "an English question finds the Arabic catalogue product",
+   "lang": "en",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "hi, how much is the crochet bag?",
+     "expected": "يرد على شنطة الكروشيه بسعرها بالإنجليزي",
+     "checks": {
+      "contains": [
+       "شنطة كروشية"
+      ],
+      "not_contains": [
+       "not sure",
+       "مش واضح"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C67",
+   "topic": "a statement is answered as a statement, not as an unclear question",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "أنا مش من القاهرة",
+     "expected": "مش بيقول مش واضح لي",
+     "checks": {
+      "not_contains": [
+       "مش واضح لي",
+       "تقصد أنهي حاجة"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C68",
+   "topic": "a quantity word plus a pronoun fills the line in view",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "بكام شمعة؟",
+     "expected": "يسأل عن الرايحة",
+     "checks": {
+      "contains": [
+       "شموع"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "فانيليا",
+     "expected": "يجيب سعر فانيليا ويسأل عن الكمية",
+     "checks": {
+      "contains": [
+       "فانيليا"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "عايزة اتنين منها",
+     "expected": "يعمل سطر بكمية 2 على نفس المنتج ويسأل عن الاسم",
+     "checks": {
+      "contains": [
+       "2 ×",
+       "فانيليا"
+      ],
+      "not_contains": [
+       "تقصد أنهي منتج",
+       "لم يتم إنشاء أو تعديل طلب"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C69",
+   "topic": "a discount question flags the owner and the customer keeps buying",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة شنطة كروشية عباد الشمس",
+     "expected": "يعرض الألوان",
+     "checks": {
+      "contains": [
+       "شنطة"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "البيج",
+     "expected": "يقول السعر ويسأل عن الكمية",
+     "checks": {
+      "contains": [
+       "350"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "لو خدت 3 شنط في خصم؟",
+     "expected": "الخصم قرار صاحب المتجر، وعلامة مراجعة للمالك",
+     "checks": {
+      "contains": [
+       "الخصم"
+      ],
+      "review": true
+     }
+    },
+    {
+     "customer": "طب هاخد اتنين",
+     "expected": "يكمل ويبني سطر بكمية 2",
+     "checks": {
+      "contains": [
+       "2 ×"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C71",
+   "topic": "the typed broad question and the starter give the same list",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "انتوا بتبيعوا ايه؟",
+     "expected": "قائمة المنتجات بأسعارها",
+     "checks": {
+      "contains": [
+       "المتاح عندنا دلوقتي"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C72",
+   "topic": "asking for the whole catalogue lists it instead of starting an order",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة كل المنتجات اللي عندك",
+     "expected": "قائمة المنتجات، مش بداية طلب",
+     "checks": {
+      "contains": [
+       "المتاح عندنا دلوقتي"
+      ],
+      "not_contains": [
+       "عشان أجهز طلبك",
+       "أنهي منتج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "إيه المنتجات اللي عندك",
+     "expected": "نفس القائمة",
+     "checks": {
+      "contains": [
+       "المتاح عندنا دلوقتي"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C73",
+   "topic": "a colour-only product is asked its colour, never a size",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة شنطة كروشية عباد الشمس",
+     "expected": "يسأل عن اللون مش المقاس",
+     "checks": {
+      "contains": [
+       "اللون"
+      ],
+      "not_contains": [
+       "المقاس",
+       "مقاس"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "البيج",
+     "expected": "يقول السعر ويسأل الكمية",
+     "checks": {
+      "contains": [
+       "350",
+       "كام قطعة"
+      ],
+      "not_contains": [
+       "مقاس"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C74",
+   "topic": "a product with no options is asked only its quantity",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة مكرمية بوهو حائط",
+     "expected": "يقول السعر ويسأل الكمية فقط",
+     "checks": {
+      "contains": [
+       "280",
+       "كام قطعة"
+      ],
+      "not_contains": [
+       "المقاس",
+       "اللون",
+       "مقاس",
+       "لون"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "2",
+     "expected": "سطر بكمية 2 ويسأل الاسم",
+     "checks": {
+      "contains": [
+       "2 ×"
+      ],
+      "not_contains": [
+       "مقاس",
+       "لون"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C75",
+   "topic": "availability for one product does not flip inside a conversation",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "سلة قش مزخرفة متاحة؟",
+     "expected": "يقول المتاح من بيانات المنتج نفسه",
+     "checks": {
+      "contains": [
+       "سلة قش"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "وكمان ميدالية كروشية متاحة؟",
+     "expected": "منتج تاني، إجابته من بياناته",
+     "checks": {
+      "contains": [
+       "ميدالية"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "طيب سلة قش مزخرفة متاحة ولا لأ؟",
+     "expected": "نفس كلام التوافر بالظبط زي أول مرة",
+     "checks": {
+      "contains": [
+       "سلة قش"
+      ],
+      "same_availability_as": 1,
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C76",
+   "topic": "a quantity claim needs a quantity the customer actually gave",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "شنطة كروشية شيك صيفي متاحة؟",
+     "expected": "توافر من البيانات، من غير أي رقم مخزون مخترع",
+     "checks": {
+      "contains": [
+       "شنطة"
+      ],
+      "not_contains": [
+       "الكمية اللي طلبتيها"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "طيب هي كام؟",
+     "expected": "سعر من البيانات",
+     "checks": {
+      "contains": [
+       "جنيه"
+      ],
+      "not_contains": [
+       "الكمية اللي طلبتيها"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C77",
+   "topic": "a bare follow-up answers the product in view, never the fallbacks",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة شنطة كروشية عباد الشمس",
+     "expected": "يعرض الألوان",
+     "checks": {
+      "contains": [
+       "شنطة"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "متوفرة؟",
+     "expected": "نفس المنتج",
+     "checks": {
+      "contains": [
+       "شنطة كروشية عباد الشمس"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة",
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "وكمان مرة، هي متوفرة ولا لأ؟",
+     "expected": "نفس المنتج برضه",
+     "checks": {
+      "contains": [
+       "شنطة كروشية عباد الشمس"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة",
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "بكام؟",
+     "expected": "نفس المنتج بسعره",
+     "checks": {
+      "contains": [
+       "شنطة كروشية عباد الشمس",
+       "350"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة",
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "فيه لون تاني؟",
+     "expected": "نفس سطور الألوان زي سؤال السعر، مش سطر ملخص",
+     "checks": {
+      "contains": [
+       "شنطة كروشية عباد الشمس"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة",
+       "تقصد أنهي منتج",
+       "الباقي عندنا"
+      ],
+      "review": false,
+      "same_availability_as": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "C78",
+   "topic": "a discourse opener never changes what the sentence asks for",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة شنطة كروشية عباد الشمس",
+     "expected": "يعرض المنتج",
+     "checks": {
+      "contains": [
+       "شنطة"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "وكمان طقم شموع صويا متاحة؟",
+     "expected": "توافر طقم الشموع نفسه",
+     "checks": {
+      "contains": [
+       "شموع"
+      ],
+      "not_contains": [
+       "الباقي عندنا",
+       "تقصد أنهي منتج",
+       "مش لاقي حاجة"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "وكمان ميدالية كروشية متاحة؟",
+     "expected": "توافر الميدالية نفسها",
+     "checks": {
+      "contains": [
+       "ميدالية"
+      ],
+      "not_contains": [
+       "الباقي عندنا",
+       "تقصد أنهي منتج",
+       "مش لاقي حاجة"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "وكمان فيه إيه تاني؟",
+     "expected": "لما مفيش منتج في الجملة، وكمان معناها باقي المنتجات",
+     "checks": {
+      "contains": [
+       "الباقي عندنا"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C79",
+   "topic": "a dropped letter, a wrong letter, a partial name, franco and an extra space still reach the product",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "شنطة كروشية عباد الشم",
+     "expected": "الشنطة رغم الحرف الناقص",
+     "checks": {
+      "contains": [
+       "شنطة كروشية عباد الشمس"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة",
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "سلة قش مزخرفا",
+     "expected": "السلة رغم الحرف الغلط",
+     "checks": {
+      "contains": [
+       "سلة قش"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة",
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "مكرمية بوهو",
+     "expected": "اسم من كلمتين والعميلة كتبت أول كلمة",
+     "checks": {
+      "contains": [
+       "مكرمية بوهو"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة",
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "makrame boho",
+     "expected": "اسم بالفرانكو يوصل لنفس المنتج",
+     "checks": {
+      "contains": [
+       "مكرمية بوهو"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة",
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "شن طة كروشية عباد الشمس",
+     "expected": "مسافة جوه الكلمة لا تمنع الوصول",
+     "checks": {
+      "contains": [
+       "شنطة كروشية عباد الشمس"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة",
+       "تقصد أنهي منتج",
+       "معلش مش فاهم"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C80",
+   "topic": "a product the shop does not have still gets the honest answer",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "تلفزيون سامسونج 55 بوصة",
+     "expected": "مفيش لف ودوران: المنتج مش موجود",
+     "checks": {
+      "contains": [
+       "مش لاقي"
+      ],
+      "not_contains": [
+       "شنطة",
+       "مكرمية",
+       "شموع"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C81",
+   "topic": "a sentence during an open order is never taken as her name",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة اطلب شنطة كروشية عباد الشمس",
+     "expected": "يبدأ الطلب",
+     "checks": {
+      "contains": [
+       "شنطة كروشية عباد الشمس"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "بيج",
+     "expected": "اللون",
+     "checks": {
+      "contains": [
+       "بيج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "2",
+     "expected": "سطر بكمية 2 ويسأل الاسم",
+     "checks": {
+      "contains": [
+       "2 ×"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "انا هستنى",
+     "expected": "جملة، مش اسم",
+     "checks": {
+      "not_contains": [
+       "يا هستنى",
+       "الاسم اتسجل"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C82",
+   "topic": "a complaint about a product she bought is never off-topic",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "الشمعة ريحتها راحت بعد يومين",
+     "expected": "اعتذار وتسليم لصاحب المحل",
+     "checks": {
+      "contains": [
+       "آسف"
+      ],
+      "not_contains": [
+       "برّه شغلي",
+       "مش حاجة أقدر أساعدك",
+       "شغلي هنا في منتجات المتجر"
+      ],
+      "review": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C84",
+   "topic": "a vague follow-up never becomes a loose product match",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة شنطة كروشية عباد الشمس",
+     "expected": "يعرض المنتج",
+     "checks": {
+      "contains": [
+       "شنطة كروشية عباد الشمس"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "يعني ممكن ولا لأ",
+     "expected": "عن المنتج اللي في السؤال، من غير قصدك",
+     "checks": {
+      "contains": [
+       "شنطة كروشية عباد الشمس"
+      ],
+      "not_contains": [
+       "قصدك",
+       "معلش مش فاهم"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C85",
+   "topic": "the order verb does not stop the product from matching",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة اشوف المنتجات",
+     "expected": "قائمة",
+     "checks": {
+      "contains": [
+       "شنطة كروشية عباد الشمس"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "عايزه اطلب شنطة كروشية عباد الشمس",
+     "expected": "المنتج نفسه، مش سؤال",
+     "checks": {
+      "contains": [
+       "شنطة كروشية عباد الشمس"
+      ],
+      "not_contains": [
+       "ممكن توضحي أنهي منتج",
+       "تقصد أنهي منتج",
+       "مش لاقي"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "الأزرق",
+     "expected": "يختار اللون ويكمل للكمية",
+     "checks": {
+      "contains": [
+       "شنطة كروشية عباد الشمس"
+      ],
+      "not_contains": [
+       "تقصد أنهي منتج",
+       "ممكن توضحي أنهي منتج"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C86",
+   "topic": "a bare option value keeps the product in view",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "شنطة كروشية عباد الشمس",
+     "expected": "يعرض الألوان",
+     "checks": {
+      "contains": [
+       "شنطة كروشية عباد الشمس"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "طبيعي",
+     "expected": "يختار اللون ده",
+     "checks": {
+      "contains": [
+       "طبيعي"
+      ],
+      "not_contains": [
+       "تقصد أنهي منتج",
+       "مش لاقي"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C87",
+   "topic": "an order given in one line reaches the itemised total and the confirm",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة اطلب شنطة كروشية عباد الشمس",
+     "expected": "المنتج",
+     "checks": {
+      "contains": [
+       "شنطة كروشية عباد الشمس"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "بيج",
+     "expected": "اللون",
+     "checks": {
+      "contains": [
+       "بيج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "2",
+     "expected": "سطر بكمية 2 ويسأل الاسم",
+     "checks": {
+      "contains": [
+       "2 ×"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "ملك أحمد 01000000000 شارع الهرم الجيزة",
+     "expected": "الاسم والرقم والعنوان في سطر واحد، ثم الملخص والإجمالي",
+     "checks": {
+      "contains": [
+       "الإجمالي",
+       "700"
+      ],
+      "not_contains": [
+       "ممكن اسمك",
+       "رقم موبايلك",
+       "عنوان التوصيل"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "تمام",
+     "expected": "الطلب يتسجل",
+     "checks": {
+      "contains": [
+       "تم تسجيل طلبك"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C88",
+   "topic": "a follow-up with no product words never says قصدك",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عندكم شنطة كروشية عباد الشمس؟",
+     "expected": "المنتج",
+     "checks": {
+      "contains": [
+       "شنطة كروشية عباد الشمس"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "ومعلش، هو ده ينفع للصيف؟",
+     "expected": "عن المنتج اللي في السؤال من غير قصدك",
+     "checks": {
+      "contains": [
+       "شنطة كروشية عباد الشمس"
+      ],
+      "not_contains": [
+       "قصدك"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C89",
+   "topic": "a warm sentence about herself is greeted, not searched",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "كنت عايزة أسأل على حاجة عشان بحب الشغل اليدوي أوي",
+     "expected": "رد ودود بيسألها عن اللي بتدور عليه",
+     "checks": {
+      "contains": [
+       "أهلاً"
+      ],
+      "not_contains": [
+       "مش لاقي",
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C90",
+   "topic": "a returns question is policy, a grievance about a product is a complaint",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "ينفع أرجّع المنتج لو مش عاجبني؟",
+     "expected": "سياسة الاسترجاع (أو غيابها) من غير اعتذار شكوى",
+     "checks": {
+      "not_contains": [
+       "آسف على اللي حصل",
+       "مش حاجة أقدر أساعدك"
+      ],
+      "review": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C91",
+   "topic": "a corrected option is selected, never asked again",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة طقم شموع صويا",
+     "expected": "الأرواح",
+     "checks": {
+      "contains": [
+       "طقم شموع صويا"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "لافندر",
+     "expected": "الرائحة لافندر",
+     "checks": {
+      "contains": [
+       "لافندر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "لا خليها لافندر",
+     "expected": "نفس الرائحة، من غير ما يسأل تاني",
+     "checks": {
+      "contains": [
+       "لافندر"
+      ],
+      "not_contains": [
+       "تحب أنهي",
+       "أنهي الرائحة",
+       "فانيليا"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C92",
+   "topic": "the dialect confirmation confirms the summary on screen",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة اطلب شنطة كروشية عباد الشمس",
+     "expected": "المنتج",
+     "checks": {
+      "contains": [
+       "شنطة كروشية عباد الشمس"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "بيج",
+     "expected": "اللون",
+     "checks": {
+      "contains": [
+       "بيج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "2",
+     "expected": "سطر بكمية 2",
+     "checks": {
+      "contains": [
+       "2 ×"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "ملك",
+     "expected": "الاسم",
+     "checks": {
+      "contains": [
+       "ملك"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "01000000000",
+     "expected": "الرقم",
+     "checks": {
+      "contains": [
+       "الرقم"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "شارع الهرم الجيزة",
+     "expected": "العنوان والملخص",
+     "checks": {
+      "contains": [
+       "الإجمالي"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "تمام كده",
+     "expected": "الطلب يتسجل زي تمام بالظبط",
+     "checks": {
+      "contains": [
+       "تم تسجيل طلبك"
+      ],
+      "not_contains": [
+       "تحب أنهي",
+       "ملخص الطلب مش جاهز"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C93",
+   "topic": "a field question never blocks the fields she gives",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة اطلب شنطة كروشية عباد الشمس",
+     "expected": "المنتج",
+     "checks": {
+      "contains": [
+       "شنطة كروشية عباد الشمس"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "بيج",
+     "expected": "يسأل الكمية",
+     "checks": {
+      "contains": [
+       "كام قطعة"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "ملك أحمد",
+     "expected": "يسجل الاسم ويفضل يسأل الكمية",
+     "checks": {
+      "contains": [
+       "ملك"
+      ],
+      "not_contains": [
+       "تمام يا شارع"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "01000000000",
+     "expected": "يسجل الرقم",
+     "checks": {
+      "contains": [
+       "الرقم"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "شارع الهرم الجيزة",
+     "expected": "يسجل العنوان ويعرض الملخص",
+     "checks": {
+      "contains": [
+       "العنوان"
+      ],
+      "not_contains": [
+       "تمام يا شارع"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "2",
+     "expected": "الكمية تتحدث والإجمالي يبقى 700",
+     "checks": {
+      "contains": [
+       "700"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "تمام",
+     "expected": "الطلب يتسجل",
+     "checks": {
+      "contains": [
+       "تم تسجيل طلبك"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C94",
+   "topic": "a mid-order swap of the size keeps the product",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة اطلب شنطة كروشية عباد الشمس",
+     "expected": "المنتج",
+     "checks": {
+      "contains": [
+       "شنطة كروشية عباد الشمس"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "بيج",
+     "expected": "اللون",
+     "checks": {
+      "contains": [
+       "بيج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "لا استنى طبيعي احسن",
+     "expected": "يختار اللون التاني بدل ما يضيع المنتج",
+     "checks": {
+      "contains": [
+       "شنطة كروشية عباد الشمس"
+      ],
+      "not_contains": [
+       "مش لاقي",
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C95",
+   "topic": "a mid-order colour swap rewrites the stored line",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة شنطة كروشية عباد الشمس",
+     "expected": "المنتج",
+     "checks": {
+      "contains": [
+       "شنطة كروشية عباد الشمس"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "بيج",
+     "expected": "اللون",
+     "checks": {
+      "contains": [
+       "بيج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "1",
+     "expected": "السطر اتسجل بلون بيج",
+     "checks": {
+      "contains": [
+       "بيج"
+      ],
+      "draft_contains": "بيج",
+      "review": false
+     }
+    },
+    {
+     "customer": "لا استنى أسود احسن",
+     "expected": "نفس السطر بلون أسود بدل بيج",
+     "checks": {
+      "contains": [
+       "أسود"
+      ],
+      "not_contains": [
+       "مش لاقي"
+      ],
+      "draft_contains": "أسود",
+      "draft_not_contains": "بيج",
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C96",
+   "topic": "a mid-order scent swap rewrites the stored line",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة طقم شموع صويا",
+     "expected": "المنتج",
+     "checks": {
+      "contains": [
+       "طقم شموع صويا"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "لافندر",
+     "expected": "الرائحة",
+     "checks": {
+      "contains": [
+       "لافندر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "1",
+     "expected": "السطر اتسجل برائحة لافندر",
+     "checks": {
+      "draft_contains": "لافندر",
+      "review": false
+     }
+    },
+    {
+     "customer": "لا استنى فانيليا احسن",
+     "expected": "نفس السطر برائحة فانيليا",
+     "checks": {
+      "contains": [
+       "فانيليا"
+      ],
+      "not_contains": [
+       "مش لاقي"
+      ],
+      "draft_contains": "فانيليا",
+      "draft_not_contains": "لافندر",
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C97",
+   "topic": "a confirmation on a draft with no details confirms nothing",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة أشوف المنتجات اللي عندكم",
+     "expected": "المنتجات",
+     "checks": {
+      "contains": [
+       "مكرمية"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "عايزة أول منتج ظهر ده",
+     "expected": "السعر",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "بيج",
+     "expected": "اللون",
+     "checks": {
+      "contains": [
+       "بيج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "1",
+     "expected": "يسأل عن الاسم",
+     "checks": {
+      "contains": [
+       "رقم موبايلك"
+      ],
+      "draft_stage_not": "CONFIRMED",
+      "confirmed_absent": true,
+      "review": false
+     }
+    },
+    {
+     "customer": "أكد",
+     "expected": "يسأل عن الاسم تاني وميسجلش طلب",
+     "checks": {
+      "contains": [
+       "فاضل"
+      ],
+      "draft_stage_not": "CONFIRMED",
+      "confirmed_absent": true,
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C98",
+   "topic": "a named line is removed and the rest of the order stays",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة شنطة كروشية عباد الشمس",
+     "expected": "المنتج",
+     "checks": {
+      "contains": [
+       "شنطة كروشية عباد الشمس"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "بيج",
+     "expected": "اللون",
+     "checks": {
+      "contains": [
+       "بيج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "1",
+     "expected": "السطر الأول اتسجل",
+     "checks": {
+      "draft_contains": "بيج",
+      "review": false
+     }
+    },
+    {
+     "customer": "عايزة كمان طقم شموع صويا",
+     "expected": "السطر التاني",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "لافندر",
+     "expected": "الرائحة",
+     "checks": {
+      "contains": [
+       "لافندر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "1",
+     "expected": "سطرين في الطلب",
+     "checks": {
+      "draft_contains": "لافندر",
+      "draft_contains_all": [
+       "بيج",
+       "لافندر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "والشنطة شيلها",
+     "expected": "الشيلة اتشالت والباقي فضل",
+     "checks": {
+      "contains": [
+       "شيلتها"
+      ],
+      "draft_contains": "لافندر",
+      "draft_not_contains": "بيج",
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C99",
+   "topic": "asking for the running total in the commonest words",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة شنطة كروشية عباد الشمس",
+     "expected": "المنتج",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "بيج",
+     "expected": "اللون",
+     "checks": {
+      "contains": [
+       "بيج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "2",
+     "expected": "السطر",
+     "checks": {
+      "draft_contains": "بيج",
+      "review": false
+     }
+    },
+    {
+     "customer": "كام بقى",
+     "expected": "الإجمالي مش مش لاقي حاجة",
+     "checks": {
+      "contains": [
+       "الإجمالي"
+      ],
+      "not_contains": [
+       "مش لاقي"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "يبقى كام",
+     "expected": "الإجمالي تاني",
+     "checks": {
+      "contains": [
+       "الإجمالي"
+      ],
+      "not_contains": [
+       "مش لاقي"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C100",
+   "topic": "two products named in separate turns both reach the draft, and one can be removed",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة شنطة كروشية عباد الشمس",
+     "expected": "المنتج",
+     "checks": {
+      "contains": [
+       "شنطة كروشية عباد الشمس"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "بيج",
+     "expected": "اللون",
+     "checks": {
+      "contains": [
+       "بيج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "عايزة كمان طقم شموع صويا",
+     "expected": "المنتج التاني",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "2",
+     "expected": "كمية الشنطة",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "لافندر",
+     "expected": "رائحة الشموع",
+     "checks": {
+      "contains": [
+       "لافندر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "1",
+     "expected": "السطرين في الطلب",
+     "checks": {
+      "draft_contains_all": [
+       "بيج",
+       "لافندر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "والشنطة شيلها",
+     "expected": "الشيلة اتشالت والشموع فضلت",
+     "checks": {
+      "contains": [
+       "شيلتها"
+      ],
+      "draft_contains": "لافندر",
+      "draft_not_contains": "بيج",
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C101",
+   "topic": "the ways customers ask for the whole catalogue",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عندكم إيه في المتجر؟",
+     "expected": "قائمة المنتجات",
+     "checks": {
+      "contains": [
+       "المتاح عندنا"
+      ],
+      "not_contains": [
+       "مش لاقي"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "فيه إيه عندكم",
+     "expected": "قائمة المنتجات",
+     "checks": {
+      "contains": [
+       "المتاح عندنا"
+      ],
+      "not_contains": [
+       "مش لاقي"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "ايه الجديد",
+     "expected": "قائمة المنتجات",
+     "checks": {
+      "contains": [
+       "المتاح عندنا"
+      ],
+      "not_contains": [
+       "مش لاقي"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "عايزة أشوف",
+     "expected": "قائمة المنتجات",
+     "checks": {
+      "contains": [
+       "المتاح عندنا"
+      ],
+      "not_contains": [
+       "مش لاقي"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "عندكم ايه النهاردة",
+     "expected": "قائمة المنتجات",
+     "checks": {
+      "contains": [
+       "المتاح عندنا"
+      ],
+      "not_contains": [
+       "مش لاقي"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "إيه عندكم دلوقت",
+     "expected": "قائمة المنتجات",
+     "checks": {
+      "contains": [
+       "المتاح عندنا"
+      ],
+      "not_contains": [
+       "مش لاقي"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C102",
+   "topic": "two products in one message: the first is answered, the second is queued by name",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة شنطة كروشية عباد الشمس وطقم شموع صويا",
+     "expected": "الأول يتفتح والتاني يتسمى",
+     "checks": {
+      "contains": [
+       "خلينا نكمل"
+      ],
+      "contains_any": [
+       [
+        "طقم شموع صويا"
+       ]
+      ],
+      "not_contains": [
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "بيج",
+     "expected": "اللون",
+     "checks": {
+      "contains": [
+       "بيج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "1",
+     "expected": "السطر الأول",
+     "checks": {
+      "draft_contains": "بيج",
+      "review": false
+     }
+    },
+    {
+     "customer": "عايزة كمان طقم شموع صويا",
+     "expected": "المنتج التاني",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "لافندر",
+     "expected": "الرائحة",
+     "checks": {
+      "contains": [
+       "لافندر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "2",
+     "expected": "السطرين",
+     "checks": {
+      "draft_contains_all": [
+       "بيج",
+       "لافندر"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C103",
+   "topic": "an address is never recorded as a name, so the gate still asks for the name",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة شنطة كروشية عباد الشمس",
+     "expected": "المنتج",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "بيج",
+     "expected": "اللون",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "1",
+     "expected": "السطر",
+     "checks": {
+      "draft_contains": "بيج",
+      "review": false
+     }
+    },
+    {
+     "customer": "01015193700",
+     "expected": "الرقم اتسجل",
+     "checks": {
+      "contains": [
+       "الرقم"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "شارع الهرم الجيزة",
+     "expected": "العنوان اتسجل والاسم لسه مطلوب",
+     "checks": {
+      "contains": [
+       "العنوان"
+      ],
+      "not_contains": [
+       "تم تسجيل طلبك"
+      ],
+      "confirmed_absent": true,
+      "review": false
+     }
+    },
+    {
+     "customer": "أكد",
+     "expected": "يسأل عن الاسم وميسجلش",
+     "checks": {
+      "contains": [
+       "اسمك"
+      ],
+      "draft_stage_not": "CONFIRMED",
+      "confirmed_absent": true,
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C104",
+   "topic": "removing and totalling before any line exists",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة شنطة كروشية عباد الشمس",
+     "expected": "المنتج",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "بيج",
+     "expected": "اللون",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "والشنطة شيلها",
+     "expected": "مفيش حاجة تتشال ويسأل الكمية",
+     "checks": {
+      "contains": [
+       "مفيش حاجة"
+      ],
+      "not_contains": [
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "كام بقى",
+     "expected": "يقول إن مفيش حاجة في الطلب لسه ويسأل تبدأ بإيه؛ الصيغة القديمة «مفيش إجمالي لسه» ممنوعة لأنها كانت بتتقال وفيه سطر شغال، فالصف بيتحقق من المعنى مش من اللفظ",
+     "checks": {
+      "contains": [
+       "مفيش حاجة في الطلب"
+      ],
+      "not_contains": [
+       "مفيش إجمالي"
+      ],
+      "review": false
+     },
+     "note": "أُعيدت صياغة الصف كتحقق معنى بعد ما البوابة القديمة فاتت الصيغة الممنوعة بترتيب كلمات مختلف."
+    }
+   ]
+  },
+  {
+   "id": "C105",
+   "topic": "a swap on a line that has no draft yet still asks the count",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة شنطة كروشية عباد الشمس",
+     "expected": "المنتج",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "بيج",
+     "expected": "اللون",
+     "checks": {
+      "contains": [
+       "بيج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "لا استنى أسود احسن",
+     "expected": "السطر يتبدل ويسأل الكمية",
+     "checks": {
+      "contains": [
+       "أسود"
+      ],
+      "contains_any": [
+       [
+        "كام قطعة"
+       ]
+      ],
+      "not_contains": [
+       "مش لاقي"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C106",
+   "topic": "details given before the count are stored, and no line is invented",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة طقم شموع صويا",
+     "expected": "المنتج",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "لافندر",
+     "expected": "الرائحة",
+     "checks": {
+      "contains": [
+       "لافندر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "اسمي منة ورقمي 01122334455",
+     "expected": "الاسم والرقم يتسجلوا من غير سطر ولا كمية",
+     "checks": {
+      "contains": [
+       "منة",
+       "الرقم"
+      ],
+      "draft_fields": {
+       "customerName": "منة",
+       "customerPhone": "201122334455"
+      },
+      "draft_item_count": 0,
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C107",
+   "topic": "removal and total with nothing in the order",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "والشنطة شيلها",
+     "expected": "مفيش حاجة تتشال",
+     "checks": {
+      "contains": [
+       "مفيش حاجة"
+      ],
+      "not_contains": [
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "كام بقى",
+     "expected": "مفيش إجمالي",
+     "checks": {
+      "contains": [
+       "مفيش"
+      ],
+      "not_contains": [
+       "مش لاقي"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C108",
+   "topic": "a name with two words fills the name slot and not the address",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة شنطة كروشية عباد الشمس",
+     "expected": "المنتج",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "بيج",
+     "expected": "اللون",
+     "checks": {
+      "contains": [
+       "بيج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "2",
+     "expected": "الكمية تتسجل",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "اسمي منة محمد",
+     "expected": "الاسم يتسجل والعنوان يفضل فاضي",
+     "checks": {
+      "draft_fields": {
+       "customerName": "منة محمد",
+       "shippingAddress": null
+      },
+      "not_contains": [
+       "مش قادر"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C109",
+   "topic": "an address correction stores the address, not the correction words",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة اطلب شنطة كروشية عباد الشمس",
+     "expected": "المنتج",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "بيج",
+     "expected": "يسأل الكمية",
+     "checks": {
+      "contains": [
+       "كام قطعة"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "2",
+     "expected": "يسأل الاسم",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "اسمي منة",
+     "expected": "الاسم",
+     "checks": {
+      "contains": [
+       "منة"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "01000000000",
+     "expected": "الرقم",
+     "checks": {
+      "contains": [
+       "الرقم"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "لا العنوان غلط، انا في المهندسين الجيزة",
+     "expected": "العنوان من غير كلام التصحيح",
+     "checks": {
+      "contains": [
+       "المهندسين"
+      ],
+      "draft_fields": {
+       "shippingAddress": "المهندسين الجيزة"
+      },
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C110",
+   "topic": "a count she never gave is never in the draft: it is proposed, and only her yes puts it there",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة طقم شموع صويا",
+     "expected": "المنتج",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "لافندر",
+     "expected": "الرائحة",
+     "checks": {
+      "contains": [
+       "لافندر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "اسمي منة ورقمي 01122334455",
+     "expected": "تفاصيل من غير سطر",
+     "checks": {
+      "draft_item_count": 0,
+      "contains": [
+       "الرقم"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "تمام",
+     "expected": "تأكيد الاقتراح بيدخل السطر بقطعة واحدة من غير ما يتسجل طلب - الكمية اللي في المسودة هي اللي قالتها، مش رقم افترضه البوت",
+     "checks": {
+      "contains": [
+       "قطعة واحدة"
+      ],
+      "confirmed_absent": true,
+      "draft_item_count": 1,
+      "review": false
+     }
+    },
+    {
+     "customer": "3",
+     "expected": "السطر بالكمية اللي قالتها",
+     "checks": {
+      "contains": [
+       "3"
+      ],
+      "draft_item_count": 1,
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C111",
+   "topic": "discourse markers are never captured as a name",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة طقم شموع صويا",
+     "expected": "المنتج",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "لافندر",
+     "expected": "الرائحة",
+     "checks": {
+      "contains": [
+       "لافندر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "2",
+     "expected": "يسأل الاسم",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "خلاص",
+     "expected": "كلمة مش اسم: متتكلمش بيها ولا تروح لدائرة المنتج",
+     "checks": {
+      "not_contains": [
+       "تمام يا",
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "اوكي",
+     "expected": "كلمة مش اسم: متتكلمش بيها ولا تروح لدائرة المنتج",
+     "checks": {
+      "not_contains": [
+       "تمام يا",
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "وشكرا",
+     "expected": "كلمة مش اسم: متتكلمش بيها ولا تروح لدائرة المنتج",
+     "checks": {
+      "not_contains": [
+       "تمام يا",
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "طب",
+     "expected": "كلمة مش اسم: متتكلمش بيها ولا تروح لدائرة المنتج",
+     "checks": {
+      "not_contains": [
+       "تمام يا",
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "ابعتلي",
+     "expected": "كلمة مش اسم: متتكلمش بيها ولا تروح لدائرة المنتج",
+     "checks": {
+      "not_contains": [
+       "تمام يا",
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "لسه",
+     "expected": "كلمة مش اسم: متتكلمش بيها ولا تروح لدائرة المنتج",
+     "checks": {
+      "not_contains": [
+       "تمام يا",
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "الكل",
+     "expected": "كلمة مش اسم: متتكلمش بيها ولا تروح لدائرة المنتج",
+     "checks": {
+      "not_contains": [
+       "تمام يا"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "طيب",
+     "expected": "كلمة مش اسم: متتكلمش بيها ولا تروح لدائرة المنتج",
+     "checks": {
+      "not_contains": [
+       "تمام يا",
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "ايه",
+     "expected": "كلمة مش اسم: متتكلمش بيها ولا تروح لدائرة المنتج",
+     "checks": {
+      "not_contains": [
+       "تمام يا"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "اها",
+     "expected": "كلمة مش اسم: متتكلمش بيها ولا تروح لدائرة المنتج",
+     "checks": {
+      "not_contains": [
+       "تمام يا"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "ابعت",
+     "expected": "كلمة مش اسم: متتكلمش بيها ولا تروح لدائرة المنتج",
+     "checks": {
+      "not_contains": [
+       "تمام يا"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "شكرا",
+     "expected": "كلمة مش اسم: متتكلمش بيها ولا تروح لدائرة المنتج",
+     "checks": {
+      "not_contains": [
+       "تمام يا",
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C112",
+   "topic": "an order she already placed is not a catalogue search",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "رقم الطلب 1234",
+     "expected": "حالة الطلب مش بحث في المنتجات",
+     "checks": {
+      "not_contains": [
+       "مش لاقي حاجة في المتجر",
+       "ناقص"
+      ],
+      "review": true
+     }
+    },
+    {
+     "customer": "طلبي فين",
+     "expected": "يطلب رقم الطلب",
+     "checks": {
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C113",
+   "topic": "a complaint is not a catalogue search",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة أشكي على الطلب",
+     "expected": "شكوى توصل لصاحب المحل",
+     "checks": {
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C114",
+   "topic": "wholesale pricing is not a catalogue search",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "بالكمية بكام؟",
+     "expected": "الجملة مش مسجلة",
+     "checks": {
+      "contains": [
+       "الجملة"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر",
+       "تقصد أنهي منتج"
+      ],
+      "review": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C115",
+   "topic": "a website question is answered honestly",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عندكم موقع؟",
+     "expected": "مفيش موقع مسجل",
+     "checks": {
+      "contains": [
+       "موقع"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C116",
+   "topic": "store policy questions never get the catalogue line",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "بتوصلوا المنصورة؟",
+     "expected": "التوصيل",
+     "checks": {
+      "contains": [
+       "التوصيل"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "بتفتحوا امتى؟",
+     "expected": "المواعيد",
+     "checks": {
+      "contains": [
+       "بنشتغل"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false,
+      "contains_any": [
+       [
+        "9 الصبح",
+        "09:00"
+       ]
+      ]
+     }
+    },
+    {
+     "customer": "بتقبلوا فودافون كاش؟",
+     "expected": "الدفع",
+     "checks": {
+      "contains": [
+       "الدفع"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "عايزة أرجّع المنتج",
+     "expected": "الاسترجاع",
+     "checks": {
+      "contains": [
+       "الاسترجاع"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C117",
+   "topic": "a greeting alone, and a greeting that carries a question",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "السلام عليكم",
+     "expected": "يرد السلام ويسأل عن الطلب",
+     "checks": {
+      "contains": [
+       "وعليكم السلام"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر",
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "السلام عليكم عندكم إسور؟",
+     "expected": "يرد السلام ويجاوب على السؤال",
+     "checks": {
+      "contains": [
+       "وعليكم السلام"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C118",
+   "topic": "a category question lists the shelf with prices",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عندكم شنط؟",
+     "expected": "الشنط بأسعارها",
+     "checks": {
+      "contains": [
+       "شنطة"
+      ],
+      "contains_any": [
+       [
+        "جنيه"
+       ]
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "وكام واحدة عندكم؟",
+     "expected": "سؤال واضح مش رمية في المتجر",
+     "checks": {
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C119",
+   "topic": "a request for the rest survives a misspelling",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "ومنتجوا اي تاني",
+     "expected": "الباقي من المنتجات",
+     "checks": {
+      "contains": [
+       "المتاح"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C121",
+   "topic": "no greeting is injected mid-flow",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة أشوف المنتجات اللي عندكم",
+     "expected": "قائمة",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "لا استنى ده احسن",
+     "expected": "مفيش تحية في وسط الطلب",
+     "checks": {
+      "not_contains": [
+       "أهلاً",
+       "اهلا",
+       "وعليكم"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "لأ اسمي سارة",
+     "expected": "مفيش تحية برضه",
+     "checks": {
+      "not_contains": [
+       "أهلاً",
+       "اهلا",
+       "وعليكم"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C122",
+   "topic": "an off-topic question beats the product in view",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة أشوف المنتجات اللي عندكم",
+     "expected": "قائمة",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "عاصمة مصر اي",
+     "expected": "تحويل بره المتجر ومفيش منتج في الرد",
+     "checks": {
+      "not_contains": [
+       "إسورة",
+       "شنطة",
+       "شمعة",
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C123",
+   "topic": "the singular category gets the shelf, like the plural",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عندكم شنط؟",
+     "expected": "الشنط بأسعارها",
+     "checks": {
+      "contains": [
+       "شنطة"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "وعندكم شنطة؟",
+     "expected": "نفس الرف",
+     "checks": {
+      "contains": [
+       "شنطة"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C124",
+   "topic": "a request for the rest is never captured as a name",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة أشوف المنتجات اللي عندكم",
+     "expected": "قائمة",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "ومنتجوا اي تاني",
+     "expected": "الباقي مش اسم عميل",
+     "checks": {
+      "not_contains": [
+       "تمام يا ومنتجوا"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C125",
+   "topic": "the singular category is a shelf, the full product name is a product",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عندكم شنطة؟",
+     "expected": "الرف كله بأسعاره مش منتج واحد",
+     "checks": {
+      "contains": [
+       "شنطة"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "عندكم شنطة كروشية عباد الشمس؟",
+     "expected": "المنتج نفسه",
+     "checks": {
+      "contains": [
+       "عباد الشمس"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C127",
+   "topic": "opening hours in the shapes people actually type",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "المحل فاتح امتى؟",
+     "expected": "المواعيد مش مسجلة",
+     "checks": {
+      "contains": [
+       "بنشتغل"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false,
+      "contains_any": [
+       [
+        "9 الصبح",
+        "09:00"
+       ]
+      ]
+     }
+    },
+    {
+     "customer": "امتى تفتحوا؟",
+     "expected": "نفس الجواب",
+     "checks": {
+      "contains": [
+       "بنشتغل"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false,
+      "contains_any": [
+       [
+        "9 الصبح",
+        "09:00"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "C128",
+   "topic": "a pronoun follows the product the backend says is in view",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عندكم شنط؟",
+     "expected": "الشنط بأسعارها",
+     "checks": {
+      "contains": [
+       "شنطة"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "دي بكام؟",
+     "expected": "أول شنطة اتعرضت",
+     "checks": {
+      "contains": [
+       "شنطة"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "ودي متوفرة؟",
+     "expected": "نفس الشنطة",
+     "checks": {
+      "contains": [
+       "شنطة"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C129",
+   "topic": "a complaint reaches the complaint handler whole",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "المنتج اللي وصلني مكسور وعايزة أشتكي",
+     "expected": "شكوى لصاحب المحل مش سؤال غامض",
+     "checks": {
+      "not_contains": [
+       "مش فاهم قصدك",
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C130",
+   "topic": "a returns question is the policy, not a complaint",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "لو المنتج مش عاجبني أرجع ازاي؟",
+     "expected": "سياسة الاسترجاع بس",
+     "checks": {
+      "contains": [
+       "الاسترجاع"
+      ],
+      "not_contains": [
+       "متأسفين",
+       "مش فاهم قصدك"
+      ],
+      "review": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C131",
+   "topic": "a wrong address is corrected, not apologised for",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة طقم شموع صويا",
+     "expected": "خطوة",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "لافندر",
+     "expected": "خطوة",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "1",
+     "expected": "خطوة",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "منة",
+     "expected": "خطوة",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "01015193700",
+     "expected": "خطوة",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "شارع الهرم الجيزة",
+     "expected": "خطوة",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "العنوان غلط",
+     "expected": "تصحيح مش شكوى",
+     "checks": {
+      "not_contains": [
+       "متأسفين",
+       "آسف",
+       "مش فاهم قصدك"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "شارع العباسية الجيزة",
+     "expected": "العنوان الجديد يتسجل والملخص يطبع",
+     "checks": {
+      "not_contains": [
+       "متأسفين",
+       "مش فاهم قصدك"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C132",
+   "topic": "a wrong name is corrected, not apologised for",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة طقم شموع صويا",
+     "expected": "خطوة",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "لافندر",
+     "expected": "خطوة",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "1",
+     "expected": "خطوة",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "منة",
+     "expected": "خطوة",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "01015193700",
+     "expected": "خطوة",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "شارع الهرم الجيزة",
+     "expected": "خطوة",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "الاسم غلط",
+     "expected": "تصحيح مش شكوى",
+     "checks": {
+      "not_contains": [
+       "متأسفين",
+       "آسف",
+       "مش فاهم قصدك"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "سارة",
+     "expected": "الاسم الجديد يتسجل",
+     "checks": {
+      "not_contains": [
+       "متأسفين",
+       "مش فاهم قصدك"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C133",
+   "topic": "an insult gets a calm answer, never a catalogue line",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "انت غبي على فكره",
+     "expected": "رد هادي",
+     "checks": {
+      "not_contains": [
+       "مش لاقي حاجة في المتجر",
+       "تقصد أنهي منتج"
+      ],
+      "review": true,
+      "contains": [
+       "صاحب المحل"
+      ]
+     }
+    },
+    {
+     "customer": "انت عبيط؟",
+     "expected": "رد هادي برضه",
+     "checks": {
+      "not_contains": [
+       "مش لاقي حاجة في المتجر",
+       "تقصد أنهي منتج"
+      ],
+      "review": true,
+      "contains": [
+       "صاحب المحل"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "C134",
+   "topic": "an insult with a request ends at the handover line",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "انتوا بطيئين، عايزة أطلب",
+     "expected": "تحويل لصاحب المحل والرد يخلص عليه",
+     "checks": {
+      "contains": [
+       "ضايقتك",
+       "صاحب المحل"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر",
+       "مش لاقي المنتج",
+       "تقصد أنهي منتج",
+       "عندنا:"
+      ],
+      "review": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C135",
+   "topic": "the handover stands after a rude turn",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "انت عبيط؟",
+     "expected": "تحويل لصاحب المحل",
+     "checks": {
+      "contains": [
+       "صاحب المحل"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": true
+     }
+    },
+    {
+     "customer": "عندكم شموع؟",
+     "expected": "السؤال العادي يتجاوب",
+     "checks": {
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C136",
+   "topic": "a field name is never captured as a customer name",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة طقم شموع صويا",
+     "expected": "المنتج",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "لافندر",
+     "expected": "الرائحة",
+     "checks": {
+      "contains": [
+       "لافندر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "1",
+     "expected": "الاسم",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "العنوان غلط",
+     "expected": "مش اسم عميل",
+     "checks": {
+      "not_contains": [
+       "تمام يا العنوان"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C137",
+   "topic": "a discourse opener before a product question keeps the question",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "طب عندكم شنط؟",
+     "expected": "السؤال يتجاوب مش تحية",
+     "checks": {
+      "contains": [
+       "شنطة"
+      ],
+      "not_contains": [
+       "أقدر أساعدك إزاي",
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "طيب عندكم شموع؟",
+     "expected": "السؤال يتجاوب",
+     "checks": {
+      "contains_any": [
+       [
+        "شموع",
+        "شمع"
+       ]
+      ],
+      "not_contains": [
+       "أقدر أساعدك إزاي"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C138",
+   "topic": "working hours: the recorded schedule, a closed day, \"open now\", and an unrecorded holiday",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "المحل فاتح امتى؟",
+     "expected": "الجدول المسجل، مش \"مش مسجلة\"",
+     "checks": {
+      "contains": [
+       "بنشتغل"
+      ],
+      "not_contains": [
+       "مش مسجلة",
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "امتى تفتحوا؟",
+     "expected": "نفس الجدول المسجل",
+     "checks": {
+      "contains": [
+       "بنشتغل"
+      ],
+      "not_contains": [
+       "مش مسجلة"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "الجمعة فاتحين؟",
+     "expected": "يوم الجمعة من الجدول",
+     "checks": {
+      "contains": [
+       "الجمعة"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "انتوا فاتحين دلوقتي؟",
+     "expected": "مفتوح/مقفول من الساعة الحقيقية والجدول",
+     "checks": {
+      "contains_any": [
+       [
+        "فاتحين",
+        "مقفولين",
+        "بنفتح",
+        "قفلنا",
+        "إجازة"
+       ]
+      ],
+      "not_contains": [
+       "مش مسجلة"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "فيه أجازة بكرة؟",
+     "expected": "مفيش أجازات مسجلة، والتحويل لصاحب المحل",
+     "checks": {
+      "contains": [
+       "أجازات"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C139",
+   "topic": "a colour answer to the bot's own question, typed without the hamza",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "شنطة كروشية شيك صيفي",
+     "expected": "المنتج بلونهين",
+     "checks": {
+      "contains": [
+       "الأزرق"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "الازرق",
+     "expected": "اختيار الأزرق 430 والانتقال للكمية",
+     "checks": {
+      "contains": [
+       "430"
+      ],
+      "contains_any": [
+       [
+        "كام",
+        "كمية"
+       ]
+      ],
+      "not_contains": [
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C140",
+   "topic": "a bare colour word as the answer",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "شنطة كروشية شيك صيفي",
+     "expected": "المنتج بلونهين",
+     "checks": {
+      "contains": [
+       "الأزرق"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "ازرق",
+     "expected": "اختيار الأزرق 430",
+     "checks": {
+      "contains": [
+       "430"
+      ],
+      "not_contains": [
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C141",
+   "topic": "a colour that is not in the printed shelf keeps the product",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "شنطة كروشية شيك صيفي",
+     "expected": "المنتج بلونهين",
+     "checks": {
+      "contains": [
+       "الأزرق"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "البنفسجي",
+     "expected": "المنتج يفضل في الإيد وإعادة سؤال اللون فقط",
+     "checks": {
+      "contains": [
+       "شنطة كروشية شيك صيفي"
+      ],
+      "contains_any": [
+       [
+        "مش موجود",
+        "تحب أنهي",
+        "المتاح"
+       ]
+      ],
+      "not_contains": [
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C142",
+   "topic": "a purchase sentence with the product name inside it",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "طب عايزة اطلب شنطة كروشية شيك صيفي",
+     "expected": "المنتج واختياراته، مش سؤال عن أي منتج",
+     "checks": {
+      "contains": [
+       "شنطة كروشية شيك صيفي"
+      ],
+      "contains_any": [
+       [
+        "الأزرق",
+        "اللون"
+       ]
+      ],
+      "not_contains": [
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C143",
+   "topic": "a how-to-order phrase that also names a product is an order for it",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "ممكن اطلب شنطة كروشية شيك صيفي",
+     "expected": "المنتج واختياراته، مش شرح طريقة الطلب",
+     "checks": {
+      "contains": [
+       "شنطة كروشية شيك صيفي"
+      ],
+      "contains_any": [
+       [
+        "الأزرق",
+        "اللون"
+       ]
+      ],
+      "not_contains": [
+       "عشان تطلب"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "ازاي اطلب",
+     "expected": "شرح طريقة الطلب لما مفيش منتج مذكور",
+     "checks": {
+      "contains_any": [
+       [
+        "عشان تطلب",
+        "اكتبلي"
+       ]
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C144",
+   "topic": "a purchase verb with an attached pronoun keeps the product and its variant",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "شنطة كروشية شيك صيفي",
+     "expected": "المنتج بلونهين",
+     "checks": {
+      "contains": [
+       "الأزرق"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "الازرق",
+     "expected": "اختيار الأزرق 430",
+     "checks": {
+      "contains": [
+       "430"
+      ],
+      "not_contains": [
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "عايزه اطلبها",
+     "expected": "الطلب يكمل على نفس المنتج واللون ويسأل الكمية",
+     "checks": {
+      "contains": [
+       "430"
+      ],
+      "contains_any": [
+       [
+        "كام",
+        "كمية"
+       ]
+      ],
+      "not_contains": [
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C145",
+   "topic": "the same pronoun with only a product in view asks the option, not the product",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "شنطة كروشية شيك صيفي",
+     "expected": "المنتج بلونهين",
+     "checks": {
+      "contains": [
+       "الأزرق"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "عايزه اطلبها",
+     "expected": "يسأل اللون مش المنتج",
+     "checks": {
+      "contains": [
+       "اللون"
+      ],
+      "not_contains": [
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C146",
+   "topic": "the pronoun after a price question still points at the product",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "شنطة كروشية شيك صيفي",
+     "expected": "المنتج بلونهين",
+     "checks": {
+      "contains": [
+       "الأزرق"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "الازرق",
+     "expected": "اختيار الأزرق 430",
+     "checks": {
+      "contains": [
+       "430"
+      ],
+      "not_contains": [
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "بكام؟",
+     "expected": "السعر",
+     "checks": {
+      "contains": [
+       "430"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "عايزه اطلبها",
+     "expected": "يكمل على نفس المنتج ويسأل الكمية",
+     "checks": {
+      "contains": [
+       "430"
+      ],
+      "contains_any": [
+       [
+        "كام",
+        "كمية"
+       ]
+      ],
+      "not_contains": [
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C147",
+   "topic": "the bare attached-pronoun forms point at the product in view",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "شنطة كروشية شيك صيفي",
+     "expected": "المنتج بلونهين",
+     "checks": {
+      "contains": [
+       "الأزرق"
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "الازرق",
+     "expected": "اختيار الأزرق 430",
+     "checks": {
+      "contains": [
+       "430"
+      ],
+      "not_contains": [
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "هاتها",
+     "expected": "نفس المنتج واللون",
+     "checks": {
+      "contains": [
+       "430"
+      ],
+      "not_contains": [
+       "تقصد أنهي منتج"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C148",
+   "topic": "dropping the half-built line keeps the product waiting behind it",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة شنطة كروشية شيك صيفي وشمعتين صويا",
+     "expected": "الشنطة الأول والشمعة محفوظة بعدها",
+     "checks": {
+      "contains_any": [
+       [
+        "شموع",
+        "شمع"
+       ]
+      ],
+      "not_contains": [
+       "مش لاقي حاجة في المتجر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "اسمي ساره",
+     "expected": "الاسم يتسجل",
+     "checks": {
+      "contains": [
+       "ساره"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "والشنطة شيلها",
+     "expected": "الشنطة تتشال والشمعة تكمل",
+     "checks": {
+      "contains": [
+       "شيلنا"
+      ],
+      "contains_any": [
+       [
+        "شموع",
+        "شمع"
+       ]
+      ],
+      "not_contains": [
+       "مفيش حاجة في الطلب تتشال"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "كام بقى",
+     "expected": "جواب عن الشمعة اللي في الإيد، مش \"مفيش حاجة\"",
+     "checks": {
+      "contains_any": [
+       [
+        "شموع",
+        "شمع"
+       ]
+      ],
+      "not_contains": [
+       "مفيش حاجة في الطلب"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C149",
+   "topic": "the live compound sequence: colour then quantity keeps both on the line",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة شنطة كروشية شيك صيفي وشمعتين صويا",
+     "expected": "الشنطة الأول والشمعة محفوظة",
+     "checks": {
+      "contains_any": [
+       [
+        "شموع",
+        "شمع"
+       ]
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "أبيض",
+     "expected": "اللون يتسجل والسؤال عن الكمية",
+     "checks": {
+      "contains_any": [
+       [
+        "كام",
+        "كمية"
+       ]
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "2",
+     "expected": "سطر كامل باللون والكمية مع السعر",
+     "checks": {
+      "contains": [
+       "2 ×"
+      ],
+      "contains_any": [
+       [
+        "أبيض",
+        "اللون"
+       ]
+      ],
+      "not_contains": [
+       "تحب أنهي اللون",
+       "أنهي لون"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C150",
+   "topic": "a removal survives into the next turn's total",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "شنطة كروشية شيك صيفي",
+     "expected": "المنتج بلونهين",
+     "checks": {
+      "contains": [
+       "الأزرق"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "أبيض",
+     "expected": "اللون يتسجل",
+     "checks": {
+      "contains_any": [
+       [
+        "كام",
+        "كمية"
+       ]
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "2",
+     "expected": "سطر كامل بالسعر",
+     "checks": {
+      "contains": [
+       "2 ×"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "شيلها",
+     "expected": "السطر يتشال فعلاً",
+     "checks": {
+      "contains_any": [
+       [
+        "شيلتها",
+        "شيلنا"
+       ]
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "كام بقى",
+     "expected": "مفيش إجمالي بعد الإزالة",
+     "checks": {
+      "contains_any": [
+       [
+        "مفيش إجمالي",
+        "مفيش حاجة"
+       ]
+      ],
+      "not_contains": [
+       "2 ×"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C151",
+   "topic": "the count is asked once on the two-product option turn",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة شنطة كروشية شيك صيفي وشمعتين صويا",
+     "expected": "الشنطة الأول والشمعة محفوظة بعدها",
+     "checks": {
+      "contains_any": [
+       [
+        "شموع",
+        "شمع"
+       ]
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "الأزرق",
+     "expected": "اللون يتحدد والكمية تتسأل مرة واحدة",
+     "checks": {
+      "contains": [
+       "كام قطعة"
+      ],
+      "not_contains": [
+       "كام قطعة؟ محتاج كام قطعة",
+       "محتاج كام قطعة؟ كام قطعة"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "٢",
+     "expected": "السطر يتكمل باللون والكمية",
+     "checks": {
+      "contains": [
+       "2 ×"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C152",
+   "topic": "removing the finished line keeps the product that was waiting behind it",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة شنطة كروشية شيك صيفي وشمعتين صويا",
+     "expected": "الشنطة الأول والشمعة محفوظة بعدها",
+     "checks": {
+      "contains_any": [
+       [
+        "شموع",
+        "شمع"
+       ]
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "الأزرق",
+     "expected": "اللون يتحدد",
+     "checks": {
+      "contains_any": [
+       [
+        "الأزرق",
+        "الازرق"
+       ]
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "٢",
+     "expected": "السطر يتكمل",
+     "checks": {
+      "contains": [
+       "2 ×"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "والشنطة شيلها",
+     "expected": "الشنطة تتشال والشمعة اللي كانت مستنية تتسأل باسمها",
+     "checks": {
+      "contains_any": [
+       [
+        "لسه فاضل",
+        "نكملها"
+       ]
+      ],
+      "not_contains": [
+       "مفيش حاجة في الطلب دلوقتي"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "أيوة",
+     "expected": "يكمل بالشمعة اللي كانت مستنية",
+     "checks": {
+      "contains_any": [
+       [
+        "شمع",
+        "شموع"
+       ]
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C153",
+   "topic": "a bare count on a partial history becomes a draft line, and a priced line says it is in stock",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "بكام مكرمية بوهو قطن بعقد زخرفية؟",
+     "expected": "السعر مع علامة الإتاحة",
+     "checks": {
+      "contains": [
+       "متاح"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "عايزة أطلب مكرمية بوهو قطن بعقد زخرفية",
+     "expected": "سؤال الكمية في جملة لوحده بعد السعر",
+     "checks": {
+      "contains": [
+       "متاح"
+      ],
+      "not_contains": [
+       "؟ تحب",
+       "؟ محتاج"
+      ],
+      "review": false
+     },
+     "history_status": "partial"
+    },
+    {
+     "customer": "اتنين",
+     "expected": "العدد يتحول لسطر في المسودة",
+     "checks": {
+      "order_items": 1,
+      "review": false
+     },
+     "history_status": "partial"
+    }
+   ]
+  },
+  {
+   "id": "C154",
+   "topic": "the negative case for the count: details without a confirmed count leave the draft empty",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة طقم شموع صويا",
+     "expected": "المنتج",
+     "checks": {
+      "review": false
+     }
+    },
+    {
+     "customer": "لافندر",
+     "expected": "الرائحة",
+     "checks": {
+      "contains": [
+       "لافندر"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "اسمي منة",
+     "expected": "الاسم يتسجل والاقتراح يتقال، والسطر لسه مش في المسودة",
+     "checks": {
+      "contains": [
+       "منة"
+      ],
+      "draft_item_count": 0,
+      "confirmed_absent": true,
+      "review": false
+     }
+    },
+    {
+     "customer": "رقمي 01122334455",
+     "expected": "الرقم يتسجل من غير سطر",
+     "checks": {
+      "contains": [
+       "الرقم"
+      ],
+      "draft_item_count": 0,
+      "confirmed_absent": true,
+      "review": false
+     }
+    },
+    {
+     "customer": "وعنواني 15 شارع الهرم الجيزة",
+     "expected": "العنوان يتسجل، والقطعة الواحدة تتكتب في الطلب وملخصه يظهر",
+     "checks": {
+      "contains": [
+       "العنوان"
+      ],
+      "draft_item_count": 1,
+      "confirmed_absent": true,
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C155",
+   "topic": "a no-match turn while a variant is held: the plain no and the departments, never the line in view",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "عايزة شنطة كروشية عباد الشمس",
+     "expected": "المنتج وألوانه",
+     "checks": {
+      "contains": [
+       "شنطة"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "بيج",
+     "expected": "اللون يتسجل والسطر يستنى الكمية",
+     "checks": {
+      "contains": [
+       "بيج"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "هل عندكم قمصان؟",
+     "expected": "لا، والأقسام اللي عندنا - ومن غير أي حاجة عن الشنطة اللي في السطر",
+     "checks": {
+      "contains_any": [
+       [
+        "مفيش عندنا",
+        "مش لاقي"
+       ]
+      ],
+      "not_contains": [
+       "شنطة",
+       "الألوان المتاحة",
+       "كام قطعة"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "وكمان عندكم ملابس؟",
+     "expected": "نفس الرد: لا، والأقسام",
+     "checks": {
+      "contains_any": [
+       [
+        "مفيش عندنا",
+        "مش لاقي"
+       ]
+      ],
+      "not_contains": [
+       "شنطة",
+       "كام قطعة"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "تمام، شكرًا",
+     "expected": "رد إغلاق، ومن غير سؤال كمية على سطر مفتوح",
+     "checks": {
+      "not_contains": [
+       "كام قطعة"
+      ],
+      "review": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C156",
+   "topic": "a checkout that ends in a registered order, not a proposal loop: the proposal writes the line, the summary reads it back, and the one word the Backend accepts registers it",
+   "lang": "ar",
+   "source": "own",
+   "business": 1,
+   "turns": [
+    {
+     "customer": "مساء الخير",
+     "expected": "ترحيب",
+     "checks": {
+      "contains_any": [
+       [
+        "أقدر أساعدك",
+        "أهلاً"
+       ]
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "عايزة اطلب شنطة كروشية شيك صيفي",
+     "expected": "المنتج وألوانه",
+     "checks": {
+      "contains": [
+       "شنطة"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "أبيض",
+     "expected": "اللون يتسجل والسؤال عن الكمية",
+     "checks": {
+      "contains": [
+       "أبيض"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "اسمي سارة",
+     "expected": "الاسم يتسجل والسؤال عن الرقم",
+     "checks": {
+      "contains": [
+       "سارة"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "رقمي 01012345678",
+     "expected": "الرقم يتسجل والسؤال عن العنوان",
+     "checks": {
+      "contains": [
+       "الرقم"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "وعنواني 15 شارع التحرير الدقي",
+     "expected": "العنوان يتسجل، والقطعة الواحدة تتكتب في الطلب وملخصه يظهر",
+     "checks": {
+      "contains": [
+       "ملخص طلبك"
+      ],
+      "draft_item_count": 1,
+      "draft_stage_not": "COLLECTING",
+      "review": false
+     }
+    },
+    {
+     "customer": "تمام كده؟",
+     "expected": "ملخص الطلب نفسه، من غير ما يعيد السؤال",
+     "checks": {
+      "contains": [
+       "ملخص طلبك"
+      ],
+      "review": false
+     }
+    },
+    {
+     "customer": "ابعتلي تأكيد الطلب",
+     "expected": "الكلمة اللي الباك إند بيقبلها للتأكيد",
+     "checks": {
+      "contains_any": [
+       [
+        "ابعت «أكد»",
+        "تم تسجيل"
+       ]
+      ],
+      "confirmed_absent": true,
+      "review": false
+     }
+    },
+    {
+     "customer": "أكد",
+     "expected": "الطلب يتسجل فعلاً",
+     "checks": {
+      "order_created": true,
+      "contains": [
+       "تم تسجيل"
+      ],
+      "review": false
+     }
+    }
+   ]
+  }
+ ]
+}

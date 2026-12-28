@@ -1,0 +1,71 @@
+"""Canonical Backend suggestion DTO; legacy E0-3 v1 contracts stay unchanged."""
+from typing import Literal
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr, model_validator, model_serializer
+from .backend import Identifier, SelectionRef
+from .response import E03Intent
+from .order_draft import OrderDraft, ConfirmedOrder
+
+class SuggestedItem(BaseModel):
+    model_config = ConfigDict(extra='forbid', frozen=True)
+    productId: Identifier
+    variantId: Identifier
+    quantity: StrictInt = Field(ge=1, le=100)
+
+class SuggestedOrder(BaseModel):
+    model_config = ConfigDict(extra='forbid', frozen=True)
+    items: list[SuggestedItem] = Field(max_length=50)
+    abandoned: StrictBool = False
+    discountRequest: StrictStr | None = Field(default=None, max_length=500)
+
+    @model_serializer(mode='wrap')
+    def wire(self, handler):
+        result = handler(self)
+        if self.discountRequest is None:
+            result.pop('discountRequest', None)
+        if not self.abandoned:
+            result.pop('abandoned', None)
+        return result
+
+    @model_validator(mode='after')
+    def coherent(self):
+        if len({item.variantId for item in self.items}) != len(self.items):
+            raise ValueError('Duplicate variant')
+        if self.abandoned and self.items:
+            raise ValueError('Abandoned suggestion has items')
+        return self
+
+class StarterSuggestion(BaseModel):
+    model_config = ConfigDict(extra='forbid', frozen=True)
+    label: StrictStr = Field(min_length=1, max_length=20)
+    question: StrictStr = Field(min_length=1, max_length=300)
+
+
+class CanonicalAiResponse(BaseModel):
+    model_config = ConfigDict(extra='forbid', frozen=True)
+    intent: E03Intent
+    reply: StrictStr = Field(min_length=1, max_length=20000)
+    requiresReview: StrictBool
+    orderCandidate: SuggestedOrder | None
+    orderDraft: OrderDraft | None = None
+    confirmedOrder: ConfirmedOrder | None = None
+    selection: SelectionRef | None = None
+    # The three starter buttons: a short label the channel can render on a button (20 characters or fewer)
+    # and the full question it sends. The Backend prefers the label when it is present.
+    starterSuggestions: tuple[StarterSuggestion, ...] | None = None
+
+    @model_serializer(mode='wrap')
+    def wire(self, handler):
+        result = handler(self)
+        if self.orderDraft is None:
+            result.pop('orderDraft', None)
+        if self.confirmedOrder is None:
+            result.pop('confirmedOrder', None)
+        if self.selection is None:
+            result.pop('selection', None)
+        return result
+
+    @model_validator(mode='after')
+    def read_only(self):
+        if self.intent == E03Intent.CONFIRMED_ORDER:
+            raise ValueError('The AI cannot confirm orders')
+        return self

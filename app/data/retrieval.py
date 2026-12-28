@@ -1,0 +1,618 @@
+"""Deterministic, bounded evidence retrieval; no replies, orders or live wiring."""
+import asyncio
+from dataclasses import dataclass, field
+from enum import Enum
+import math
+import re
+import time
+from typing import Callable
+from uuid import UUID
+
+from ..nlu import extract_entities, norm_color, normalize
+from ..schemas import Intent
+from ..schemas.backend import (
+    ExpectedScope, Page, Product, ProductVariant,
+    RetrievalOutcome, RetrievalStatus,
+)
+from ..schemas.inquiry import Inquiry as RetrievalQuery, VariantReference  # compatibility imports
+from .backend import BackendDataAccess
+from .history import PreparedHistory, is_contextual_followup
+from .options import resolve_options, variant_matches_options
+from .business_info import business_topics
+_AREA_CUE = re.compile(r"(?:جده|جدة|الرياض|دبي|الكويت|قطر|الامارات|الإمارات|سعودي|السعوديه|خارج|دولي|"
+                       r"governorates|abroad|international)", re.I)
+from .search import canonical_search, mentioned_colors, search_terms
+from .routing import inquiry_intent
+from .fuzzy import STRONG_SCORE, best_matches, is_generic, rank_products
+from .price_filter import parse_price_filter
+
+
+@dataclass(frozen=True)
+class RetrievalLimits:
+    max_calls: int = 10
+    max_product_pages: int = 5
+    max_records: int = 600
+    max_detail_lookups: int = 4
+    max_elapsed_seconds: float = 5.0
+    page_size: int = 20
+
+    def __post_init__(self):
+        for value in (self.max_calls, self.max_product_pages, self.max_records,
+                      self.max_detail_lookups, self.page_size):
+            if type(value) is not int or value <= 0:
+                raise ValueError("Retrieval limits must be positive integers")
+        if self.page_size > 100:
+            raise ValueError("Retrieval page size exceeds Backend limit")
+        if (isinstance(self.max_elapsed_seconds, bool)
+                or not isinstance(self.max_elapsed_seconds, (int, float))
+                or not math.isfinite(self.max_elapsed_seconds) or self.max_elapsed_seconds <= 0):
+            raise ValueError("Retrieval deadline must be positive and finite")
+
+
+class RetrievalDecision(str, Enum):
+    SKIP = "skip"
+    PRODUCTS = "products"
+    BUSINESS = "business"
+    CLARIFY = "clarify"
+    UNSUPPORTED = "unsupported"
+    CATALOG = "catalog"   # list / discovery / price filter over the active catalog
+
+
+class SearchCoverage(str, Enum):
+    NOT_SEARCHED = "not_searched"
+    PARTIAL = "partial"
+    EXHAUSTED = "exhausted"  # terminal traversal, never a stable database snapshot
+    UNAVAILABLE = "unavailable"
+
+
+@dataclass(frozen=True)
+class VariantCoverage:
+    product_id: UUID = field(repr=False)
+    coverage: SearchCoverage
+
+
+@dataclass(frozen=True)
+class RetrievalResult:
+    decision: RetrievalDecision
+    status: RetrievalStatus | None = None
+    failure: RetrievalStatus | None = None
+    candidates: tuple[Product, ...] = field(default=(), repr=False)
+    variants: tuple[ProductVariant, ...] = field(default=(), repr=False)
+    evidence: tuple[RetrievalOutcome, ...] = field(default=(), repr=False)
+    catalog_coverage: SearchCoverage = SearchCoverage.NOT_SEARCHED
+    variant_coverage: tuple[VariantCoverage, ...] = field(default=(), repr=False)
+    needs_clarification: bool = False
+    issues: tuple[str, ...] = ()
+    backend_calls: int = 0
+    product_pages: int = 0
+    records_inspected: int = 0
+    detail_lookups: int = 0
+    cache_hits: int = 0
+    inquiry: RetrievalQuery | None = field(default=None, repr=False)
+    catalog_sample: tuple[Product, ...] = field(default=(), repr=False)   # active products seen while searching
+    catalog_focus: tuple[UUID, ...] = field(default=(), repr=False)       # sample products matching the request
+    expanded: bool = False
+
+
+class _Stop(Exception):
+    pass
+
+
+def _record_cost(data) -> int:
+    if isinstance(data, Page):
+        return sum(_record_cost(item) for item in data.items)
+    return 1 + len(data.variants) if isinstance(data, Product) else 1
+
+
+class _Execution:
+    """Created per retrieve call; contains all scope, tokens, cache and evidence."""
+    def __init__(self, data, limits, clock, scope, token, inquiry):
+        self.data, self.limits, self.clock = data, limits, clock
+        self.scope, self.token = scope, token
+        self.inquiry = inquiry
+        self.deadline = clock() + limits.max_elapsed_seconds
+        self.calls = self.pages = self.records = self.details = self.cache_hits = 0
+        self.cache = {}
+        self.evidence = []
+        self.products = {}
+        self.variants = {}
+        self.variant_coverage = {}
+        self.catalog_coverage = SearchCoverage.NOT_SEARCHED
+        self.issues = []
+        self.failure = None
+        self.clarify = False
+        self.sample = {}
+        self.focus = []
+        self.expanded = False
+
+    def stop(self, issue):
+        self.issues.append(issue)
+        raise _Stop
+
+    def fail_scope(self, status=RetrievalStatus.SCOPE_MISMATCH):
+        self.failure = status
+        self.products.clear()
+        self.variants.clear()
+        self.evidence.clear()
+        self.cache.clear()
+        self.variant_coverage.clear()
+        self.catalog_coverage = SearchCoverage.UNAVAILABLE
+        self.stop(status.value)
+
+    async def fetch(self, method, *args):
+        if method not in {"get_products", "get_product_details", "get_product_variants",
+                          "get_variant_details", "get_business_info"}:
+            raise ValueError("Unsupported retrieval operation")
+        key = (method, args)
+        if key in self.cache:
+            self.cache_hits += 1
+            return self.cache[key]
+        remaining = self.deadline - self.clock()
+        if remaining <= 0:
+            self.stop("elapsed_limit")
+        if self.calls >= self.limits.max_calls:
+            self.stop("call_limit")
+        if self.records >= self.limits.max_records:
+            self.stop("record_limit")
+        detail = method in {"get_product_details", "get_variant_details"}
+        if detail and self.details >= self.limits.max_detail_lookups:
+            self.stop("detail_limit")
+        if method == "get_products":
+            if self.pages >= self.limits.max_product_pages:
+                self.stop("product_page_limit")
+            self.pages += 1
+        self.calls += 1
+        self.details += int(detail)
+        try:
+            outcome = await asyncio.wait_for(getattr(self.data, method)(
+                *args, scope=self.scope, context_token=self.token), timeout=remaining)
+        except asyncio.TimeoutError:
+            self.failure = RetrievalStatus.UNAVAILABLE
+            self.stop("timeout")
+        # Injected fakes may reuse nested models. Execution always owns its copy.
+        outcome = outcome.model_copy(deep=True)
+        if outcome.status in {RetrievalStatus.AUTHORIZATION_FAILED, RetrievalStatus.SCOPE_MISMATCH}:
+            self.fail_scope(outcome.status)
+        if outcome.envelope is None:
+            self.failure = outcome.status
+            self.stop(outcome.error or "backend_error")
+        cost = _record_cost(outcome.envelope.data)
+        if cost > self.limits.max_records - self.records:
+            self.stop("record_limit")
+        self.records += cost
+        self.cache[key] = outcome.envelope.data
+        self.evidence.append(outcome)
+        return outcome.envelope.data
+
+    def result(self, decision):
+        if self.calls and self.clock() >= self.deadline:
+            self.issues.append("elapsed_limit")
+        if self.catalog_coverage == SearchCoverage.PARTIAL and self.failure and not self.evidence:
+            self.catalog_coverage = SearchCoverage.UNAVAILABLE
+        if self.failure in {RetrievalStatus.AUTHORIZATION_FAILED, RetrievalStatus.SCOPE_MISMATCH}:
+            status = self.failure
+        elif self.failure or self.issues:
+            status = RetrievalStatus.PARTIAL if self.evidence else self.failure or RetrievalStatus.PARTIAL
+        elif self.catalog_coverage == SearchCoverage.PARTIAL or SearchCoverage.PARTIAL in self.variant_coverage.values():
+            status = RetrievalStatus.PARTIAL
+        elif self.evidence:
+            status = RetrievalStatus.AVAILABLE if self.products or self.variants or decision == RetrievalDecision.BUSINESS else RetrievalStatus.EMPTY
+        else:
+            status = None
+        return RetrievalResult(
+            decision=decision, status=status, failure=self.failure,
+            candidates=tuple(self.products.values()), variants=tuple(self.variants.values()),
+            evidence=tuple(self.evidence), catalog_coverage=self.catalog_coverage,
+            variant_coverage=tuple(VariantCoverage(key, value) for key, value in self.variant_coverage.items()),
+            needs_clarification=self.clarify or len(self.products) > 1,
+            issues=tuple(dict.fromkeys(self.issues)), backend_calls=self.calls, product_pages=self.pages,
+            records_inspected=self.records, detail_lookups=self.details, cache_hits=self.cache_hits,
+            inquiry=self.inquiry, catalog_sample=tuple(self.sample.values()), catalog_focus=tuple(self.focus),
+            expanded=self.expanded,
+        )
+
+
+_NO_RETRIEVAL = {Intent.GREETING, Intent.THANKYOU, Intent.SMALL_TALK, Intent.CLOSING, Intent.OUT_OF_SCOPE, Intent.HUMAN_HANDOFF,
+                 Intent.HELP}
+_ORDER_ACTIONS = {Intent.ORDER_STATUS, Intent.ORDER_MODIFY, Intent.ORDER_CANCEL,
+                  Intent.PAYMENT_DISPUTE, Intent.LEGAL_THREAT, Intent.CUSTOM_REQUEST, Intent.COMPLAINT}
+_BUSINESS_NAME = ("business name", "store name", "shop name", "اسم المحل", "اسم النشاط", "اسم المتجر")
+_VARIANT_WORDS = ("stock", "available", "availability", "options", "colors", "colours", "sizes",
+                  "متوفر", "موجود", "عندكم", "الوان", "مقاسات", "مخزون")
+_BROWSE_WORDS = {"show", "products", "product", "items", "catalog", "catalogue", "منتجات", "المنتجات", "عرض", "الكتالوج", "كتالوج"}
+
+
+_OPTION_QUESTION_TERMS = frozenset({"مقاس", "مقاسات", "الوان", "لون", "مخزون", "size", "sizes", "colors", "colours",
+                                   "available", "availability", "options", "stock"})
+
+
+def _offers_colour(product, colours) -> bool:
+    values = [value for values in product.options.values() for value in values]
+    for variant in product.variants:
+        values.extend(variant.optionValues.values())
+    return any(norm_color(str(value)) in colours for value in values)
+
+
+def _narrow_by_options(products, option_values):
+    """The customer's parsed option values pick between same-type products when only one of them offers them."""
+    wanted = {norm_color(str(value)) for value in (option_values or {}).values() if value}
+    if not wanted:
+        return list(products)
+    narrowed = []
+    for product in products:
+        values = [value for values in product.options.values() for value in values]
+        for variant in product.variants:
+            values.extend(variant.optionValues.values())
+        if any(norm_color(str(value)) in wanted for value in values):
+            narrowed.append(product)
+    return narrowed if len(narrowed) == 1 else list(products)
+
+
+def _narrow_by_colour(text, matches):
+    """A colour the customer named picks between same-type products when only one of them offers it."""
+    colours = mentioned_colors(text)
+    if not colours or len(matches) < 2:
+        return matches
+    narrowed = [product for product in matches if _offers_colour(product, colours)]
+    return narrowed if len(narrowed) == 1 else matches
+
+
+def _browse(text):
+    tokens = extract_entities(text).product_tokens
+    return not tokens or all(normalize(token.orig) in _BROWSE_WORDS for token in tokens)
+
+
+class RetrievalCoordinator:
+    def __init__(self, data: BackendDataAccess, limits: RetrievalLimits | None = None,
+                 clock: Callable[[], float] = time.monotonic, expander=None):
+        self._expander = expander   # optional CatalogQueryExpander (LLM translation of the customer's product words)
+        self._data = data
+        self._limits = limits or RetrievalLimits()
+        self._clock = clock
+
+    async def retrieve(self, query: RetrievalQuery, *, scope: ExpectedScope, context_token: str,
+                       history: PreparedHistory | None = None,
+                       history_scope: ExpectedScope | None = None) -> RetrievalResult:
+        execution = _Execution(self._data, self._limits, self._clock, scope, context_token, query)
+        hint = query.intent_hint
+        # "أنا في جدة": where the store delivers is recorded in its settings, so that is where the answer is.
+        if _AREA_CUE.search(normalize(query.text or "")) and not (query.product_ids or query.variant_references):
+            try:
+                await execution.fetch("get_business_info")
+            except _Stop:
+                pass
+            return execution.result(RetrievalDecision.BUSINESS)
+        if hint in {"IMAGE_REQUEST", "SIMPLIFY", "INCOMPLETE_CONTACT", "CALLBACK_REQUEST", "BROAD_PURCHASE"}:
+            return execution.result(RetrievalDecision.SKIP)
+        if hint in {"GUIDED_CHOICE", "BEST_SELLER", "SET_CONTENTS", "COMPOUND_PRODUCTS"}:
+            try:
+                await self._pages(execution, lambda _: False)
+            except _Stop:
+                pass
+            return execution.result(RetrievalDecision.CATALOG)
+        if hint == "PRICE_AND_DELIVERY":
+            try:
+                await self._discover(execution, query.text)
+                await execution.fetch("get_business_info")
+            except _Stop:
+                pass
+            # "بتشحنوا فين وبكام؟" is a delivery question with a price word in it: when nothing in the catalogue
+            # is named, the store's recorded delivery policy is the answer, not a catalogue search.
+            if not self._mentions_sample(query.text, execution.sample):
+                return execution.result(RetrievalDecision.BUSINESS)
+            return execution.result(RetrievalDecision.PRODUCTS)
+        # Delivery, payment, returns, hours and address questions are answered from the store's recorded
+        # settings whenever no product is named, whatever other words the sentence carries.
+        _asked_topics = () if (query.product_ids or query.variant_references) else business_topics(query.text)
+        if (_asked_topics
+                and set(_asked_topics) & {"delivery", "delivery_detail", "payment", "returns", "hours",
+                                          "address", "phone", "pickup", "exchange", "warranty", "holidays"}):
+            try:
+                await execution.fetch("get_business_info")
+            except _Stop:
+                pass
+            return execution.result(RetrievalDecision.BUSINESS)
+        intent = inquiry_intent(query)
+        entities = extract_entities(query.text)
+        text = normalize(query.text)
+        selectors = list(query.product_ids) + [ref.product_id for ref in query.variant_references]
+        followup = is_contextual_followup(query.text)
+        if query.intent_hint in {"INVALID_QUANTITY", "WHICH_PRODUCT"} and not selectors:
+            return execution.result(RetrievalDecision.SKIP)
+        # A greeting or a thank-you is not about the product in view, even when one is carried: answering it
+        # with that product's options would be answering a question she did not ask.
+        if intent in {Intent.GREETING, Intent.THANKYOU, Intent.SMALL_TALK} and not self._names_its_own_subject(query.text):
+            return execution.result(RetrievalDecision.SKIP)
+        if intent in _NO_RETRIEVAL and not selectors and not query.option_values:
+            return execution.result(RetrievalDecision.SKIP)   # greetings, closings, handoff, out-of-scope: no Backend call
+        if intent == Intent.BRAND_CHECK:
+            try:
+                await execution.fetch("get_business_info")
+            except _Stop:
+                pass
+            return execution.result(RetrievalDecision.BUSINESS)
+        if query.intent_hint == "PRODUCT_COMPARISON":
+            from .search import named_comparison
+            try:
+                await self._pages(execution, lambda _: False)
+                for subject in named_comparison(query.text):
+                    matches = best_matches(rank_products([self._terms(subject)], list(execution.sample.values())))
+                    if matches:
+                        execution.focus.append(matches[0].id)
+            except _Stop:
+                pass
+            return execution.result(RetrievalDecision.CATALOG)
+        if intent in {Intent.CATALOG_LIST, Intent.DISCOVERY, Intent.PRICE_FILTER}:
+            try:
+                await self._catalog(execution, query.text, intent)
+            except _Stop:
+                pass
+            return execution.result(RetrievalDecision.CATALOG)
+        if intent in _ORDER_ACTIONS:
+            return execution.result(RetrievalDecision.UNSUPPORTED)
+        decision = RetrievalDecision.PRODUCTS
+        try:
+            if history is not None and history.failure in {RetrievalStatus.AUTHORIZATION_FAILED, RetrievalStatus.SCOPE_MISMATCH}:
+                execution.fail_scope(history.failure)
+            if followup:
+                execution.clarify = True
+                # A follow-up that already carries the product it points at (the session
+                # resolved "وده مقاسه ايه؟" to the product just discussed) is answerable
+                # from that product's own details; only a follow-up with nothing to look
+                # up needs the history or a question back.
+                if history is None and not selectors:
+                    # A pronoun next to a subject the customer names herself ("الشنطة الكروشيه في منها
+                    # الوان؟") is about that subject, not about the last product: look it up. Naming the
+                    # candidates when several match is an answer; asking which product is meant is not.
+                    if self._names_its_own_subject(query.text):
+                        await self._discover(execution, query.text)
+                        if not execution.products:
+                            return execution.result(RetrievalDecision.CLARIFY)
+                        return execution.result(RetrievalDecision.PRODUCTS)
+                    return execution.result(RetrievalDecision.CLARIFY)
+                if history is not None:
+                    if (history_scope != scope or scope.customer_id is None or scope.conversation_id is None):
+                        execution.fail_scope()
+                    execution.issues.append("provisional_history_references")
+                    selectors.extend(h.product_id for h in history.references[:self._limits.max_records] if h.product_id)
+            elif intent == Intent.UNKNOWN and not selectors and query.intent_hint == "UNKNOWN":
+                return execution.result(RetrievalDecision.SKIP)   # the classifier decided: nothing to look up
+            elif intent == Intent.UNKNOWN and not selectors and _AREA_CUE.search(text):
+                # "أنا في جدة": where the store delivers is recorded in its settings, so that is where the answer is.
+                await execution.fetch('get_business_info')
+                return execution.result(RetrievalDecision.BUSINESS)
+            elif intent == Intent.UNKNOWN and not selectors and not any(term in text for term in _BUSINESS_NAME):
+                if query.text.rstrip().endswith(('?', '؟')) and not text.startswith(('which product', 'تقصد')):
+                    await execution.fetch('get_business_info')
+                    return execution.result(RetrievalDecision.BUSINESS)
+                # Short answers without supplied history never become confirmations.
+                return execution.result(RetrievalDecision.CLARIFY)
+            # A delivery, payment, returns or hours question is answered from the store's own recorded settings,
+            # even when it also carries a price word ("بتشحنوا فين وبكام؟"): nothing recorded is invented, and a
+            # product price is only answered about when a product is actually named.
+            _topics = business_topics(query.text) if not selectors else ()
+            if (_topics and not selectors and not self._names_its_own_subject(query.text)
+                    and set(_topics) & {"delivery", "delivery_detail", "payment", "returns", "hours",
+                                        "address", "phone", "pickup", "exchange", "warranty", "holidays"}):
+                await execution.fetch("get_business_info")
+                return execution.result(RetrievalDecision.BUSINESS)
+            if (any(term in text for term in _BUSINESS_NAME) or intent in {Intent.GENERAL_INFO, Intent.RETURNS_POLICY}) and not selectors:
+                decision = RetrievalDecision.BUSINESS
+                await execution.fetch("get_business_info")
+                return execution.result(decision)
+            if followup and not selectors:
+                return execution.result(RetrievalDecision.CLARIFY)
+            if not selectors:
+                if intent not in {Intent.PRODUCT_INQUIRY, Intent.PRICE_INQUIRY, Intent.CREATE_ORDER}:
+                    return execution.result(RetrievalDecision.CLARIFY)
+                await self._discover(execution, query.text)
+                if len(execution.products) > 1 and query.option_values:
+                    chosen = _narrow_by_options(list(execution.products.values()), query.option_values)
+                    if len(chosen) == 1:
+                        keep = chosen[0]
+                        execution.products = {keep.id: keep}
+                if query.intent_hint == "PRODUCT_GUESS" and not execution.products and execution.failure is None:
+                    await execution.fetch("get_business_info")   # maybe it was a store question, not a product
+                # Only one locally plausible candidate is worth a detail lookup.
+                # It remains provisional when the catalog search was truncated.
+                if len(execution.products) == 1 and not _browse(query.text):
+                    selectors.extend(execution.products)
+            for identifier in selectors:
+                product = await execution.fetch("get_product_details", identifier)
+                if product.isActive:
+                    execution.products[product.id] = product
+                else:
+                    execution.products.pop(product.id, None)
+                    execution.issues.append("inactive_product")
+            execution.clarify |= intent == Intent.CREATE_ORDER
+            needs_variants = bool(query.variant_references or intent == Intent.PRICE_INQUIRY
+                                  or entities.color or entities.size
+                                  or any(term in text for term in _VARIANT_WORDS))
+            if len(execution.products) == 1:
+                selection = resolve_options(next(iter(execution.products.values())), query.text, query.option_values, query.option_alternatives)
+                needs_variants |= bool(selection.values or selection.alternatives or selection.unresolved)
+                if followup and history is not None:
+                    parent_id = next(iter(execution.products))
+                    needs_variants |= any(h.product_id == parent_id and h.variant_id is not None
+                                          for h in history.references[:self._limits.max_records])
+            if len(execution.products) == 1 and needs_variants:
+                product = next(iter(execution.products.values()))
+                explicit = [ref.variant_id for ref in query.variant_references if ref.product_id == product.id]
+                if followup and history is not None:
+                    explicit.extend(h.variant_id for h in history.references[:self._limits.max_records]
+                                    if h.product_id == product.id and h.variant_id)
+                await self._variants(execution, product, explicit, resolve_options(product, query.text, query.option_values, query.option_alternatives))
+            elif len(execution.products) > 1:
+                execution.clarify = True
+        except _Stop:
+            pass
+        return execution.result(decision)
+
+    async def _pages(self, execution, stop_when):
+        """Walk the catalog pages (bounded by the retrieval limits), keeping every active product seen in
+        ``execution.sample``. ``stop_when(active_sample)`` may end the walk early."""
+        offset = 0
+        execution.catalog_coverage = SearchCoverage.PARTIAL
+        while True:
+            limit = min(self._limits.page_size, self._limits.max_records - execution.records)
+            page = await execution.fetch("get_products", limit, offset)
+            for product in page.items:
+                if product.isActive:
+                    execution.sample.setdefault(product.id, product)
+            if not page.pagination.hasMore:
+                execution.catalog_coverage = SearchCoverage.EXHAUSTED
+                return
+            if stop_when(list(execution.sample.values())):
+                return
+            offset = page.pagination.nextOffset
+
+    def _mentions_sample(self, text: str, sample) -> bool:
+        """True when the message names a product (or a word from a product name) that is in the catalogue."""
+        from .search import search_terms
+        spoken = normalize(text or "")
+        products = sample.values() if isinstance(sample, dict) else (sample or ())
+        for product in products:
+            name = normalize(str(getattr(product, "name", "") or ""))
+            if name and name in spoken:
+                return True
+            if any(len(term) > 3 and term in spoken for term in search_terms(name)):
+                return True
+        return False
+
+    def _names_its_own_subject(self, text: str) -> bool:
+        """True when the message carries a word that could name something, not just a pronoun or a price word."""
+        from .search import names_its_own_subject
+        return names_its_own_subject(text)
+
+    @staticmethod
+    def _terms(text):
+        from .search import search_terms
+        terms = [t for t in search_terms(text) if t not in _BROWSE_WORDS]
+        return terms
+
+    async def _discover(self, execution, text):
+        """Fuzzy, domain-agnostic product search over name / description / category / option values."""
+        terms = self._terms(text)
+        generic = _browse(text) or not terms
+
+        def settled(sample):
+            if generic:
+                return bool(sample)
+            ranked = rank_products([terms], sample)
+            return bool(ranked) and ranked[0][0] >= STRONG_SCORE
+
+        try:
+            await self._pages(execution, settled)
+        finally:
+            sample = list(execution.sample.values())
+            if generic:
+                matches = sample
+            else:
+                ranked = rank_products([terms], sample)
+                enumerated = None
+                if not ranked and len(terms) >= 2:
+                    # A conjunction of product types ("bags, candles and bracelets") is an enumeration:
+                    # when no single product covers every word, match each type on its own.
+                    ranked_groups = [rank_products([[term]], sample) for term in terms]
+                    if all(group and group[0][0] >= STRONG_SCORE for group in ranked_groups):
+                        seen_ids, enumerated = set(), []
+                        for group in ranked_groups:
+                            for product in best_matches(group):
+                                if product.id not in seen_ids:
+                                    seen_ids.add(product.id)
+                                    enumerated.append(product)
+                if enumerated is not None:
+                    matches = enumerated
+                else:
+                    # English and Franco words are transliterations: the catalog-grounded expander is asked
+                    # whenever the catalogue's own words did not answer them strongly.
+                    _latin = bool(re.search(r"[A-Za-z]", text or ""))
+                    if (self._expander is not None and sample
+                            and (not ranked or (_latin and ranked[0][0] < STRONG_SCORE))):
+                        extra = await self._expander.expand(text, self._vocabulary(sample))
+                        if extra:
+                            execution.expanded = True
+                            ranked = rank_products([terms, list(extra)], sample)
+                    matches = best_matches(ranked)
+                # A misspelled or partial product word the vocabulary could not place: when the best matches
+                # are all one family, answer about that family instead of failing or guessing.
+            matches = _narrow_by_colour(text, matches)
+            if not matches and terms and all(term in _OPTION_QUESTION_TERMS for term in terms):
+                # "عندكم مقاسات تانية؟" without a product: ask which product, never dump the catalogue.
+                execution.clarify = True
+            for product in matches:
+                execution.products.setdefault(product.id, product)
+
+    @staticmethod
+    def _vocabulary(sample):
+        words = []
+        for product in sample:
+            words.extend(w for w in product.name.split() if len(w) >= 2)
+            words.extend(str(v) for values in product.options.values() for v in values)
+            category = (product.attributes or {}).get("category")
+            if isinstance(category, str):
+                words.append(category)
+        return list(dict.fromkeys(words))
+
+    async def _catalog(self, execution, text, intent):
+        """Catalog list / discovery / price filter: everything comes from the active catalog, never from a selector."""
+        await self._pages(execution, lambda sample: False)
+        sample = list(execution.sample.values())
+        if not sample:
+            return
+        terms = self._terms(text)
+        flt = parse_price_filter(text) if intent == Intent.PRICE_FILTER else None
+        if flt is not None:
+            terms = list(flt.terms)
+        if terms and intent in {Intent.PRICE_FILTER, Intent.DISCOVERY}:
+            ranked = rank_products([terms], sample)
+            if not ranked and self._expander is not None:
+                extra = await self._expander.expand(text, self._vocabulary(sample))
+                if extra:
+                    execution.expanded = True
+                    ranked = rank_products([terms, list(extra)], sample)
+            execution.focus = [p.id for p in best_matches(ranked)] if intent == Intent.DISCOVERY else [p.id for _, p in ranked]
+        elif intent == Intent.DISCOVERY and self._expander is not None:
+            extra = await self._expander.expand(text, self._vocabulary(sample))
+            if extra:
+                execution.expanded = True
+                execution.focus = [p.id for _, p in rank_products([list(extra)], sample)]
+
+    async def _variants(self, execution, product, explicit, selection):
+        execution.variant_coverage[product.id] = SearchCoverage.PARTIAL
+        if explicit:
+            for identifier in explicit:
+                variant = await execution.fetch("get_variant_details", product.id, identifier)
+                if variant.isActive and variant_matches_options(product, variant, selection):
+                    execution.variants[variant.id] = variant
+                else:
+                    execution.issues.append("inactive_variant" if not variant.isActive else "variant_options_mismatch")
+                    execution.clarify = True
+            return  # specific detail lookups never prove list completeness
+        variants = {variant.id: variant for variant in product.variants}
+        metadata = product.variantsPagination
+        if metadata.offset == 0 and not metadata.hasMore:
+            execution.variant_coverage[product.id] = SearchCoverage.EXHAUSTED
+        else:
+            offset = metadata.nextOffset if metadata.offset == 0 else 0
+            while True:
+                limit = min(self._limits.page_size, self._limits.max_records - execution.records)
+                page = await execution.fetch("get_product_variants", product.id, limit, offset)
+                variants.update((variant.id, variant) for variant in page.items)
+                if not page.pagination.hasMore:
+                    execution.variant_coverage[product.id] = SearchCoverage.EXHAUSTED
+                    break
+                offset = page.pagination.nextOffset
+        active = [variant for variant in variants.values() if variant.isActive]
+        selected = [variant for variant in active if variant_matches_options(product, variant, selection)]
+        execution.variants.update((variant.id, variant) for variant in selected)
+        if selection.values and len(selected) == 1:
+            variant = await execution.fetch("get_variant_details", product.id, selected[0].id)
+            execution.variants.pop(variant.id, None)
+            if variant.isActive and variant_matches_options(product, variant, selection):
+                execution.variants[variant.id] = variant
+            else:
+                execution.issues.append("inactive_variant" if not variant.isActive else "variant_options_mismatch")
+                execution.clarify = True
+        elif (selection.values or selection.unresolved) and not selected:
+            execution.issues.append("no_verified_matching_variant")

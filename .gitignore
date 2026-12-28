@@ -1,0 +1,20 @@
+# Environments & Secrets
+.env
+.env.*
+!.env.example
+env.local
+.venv/
+.venv*/
+venv/
+
+# Python & Pytest Caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.pytest*/
+
+# Temporary test outputs
+project_tree.txt
+*results*.txt
+checklist_results.md
+.venv
