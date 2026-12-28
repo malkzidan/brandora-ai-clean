@@ -3224,6 +3224,54 @@ def _a_listing_is_not_a_description(turn, body, catalogue, previous_reply):
         update={"reply": _WHICH_PRODUCT_ASK, "selection": None})))
 
 
+# The shop's own line for contact data with no order to put it on, the same one the planner uses.
+_NO_ORDER_CONTACT_REPLY = "تمام. مفيش طلب مفتوح عندي أسجل عليه البيانات دي. تحب نبدأ طلب وأسجلها؟"
+
+
+def _a_bare_name(text):
+    """Two to four plain Arabic words with nothing else in them: a name, not a product phrase."""
+    words = (text or "").split()
+    if not 2 <= len(words) <= 4:
+        return False
+    if re.search(r"[\d?؟:!،,]", text or ""):
+        return False
+    if not all(re.fullmatch(r"[\u0600-\u06FF]+", word) for word in words):
+        return False
+    blocked = _NOT_NAME_WORDS | _NOT_A_NAME_AT_ALL
+    return not any(normalize(word) in blocked for word in words)
+
+
+def _contact_data_without_an_order(turn, body, draft):
+    """A phone number or a name with no order open is contact data, not a product search.
+
+    "01025429399" with nothing open was answered "قطعة من أنهي منتج؟ اكتبلي اسم المنتج", and "محمد عصام محمد" was
+    answered "مش لاقي حاجة في المتجر تطابق كلامك. تقصد أنهي منتج؟". Both are the customer handing over his details;
+    the answer says they are understood and offers to start the order they belong to, in the shop's own words.
+    """
+    if draft is not None and getattr(draft, "items", None):
+        return turn
+    text = (body.message or "").strip()
+    if not text:
+        return turn
+    try:
+        said = _customer_slots([text], order_open=False)
+    except Exception:
+        said = {}
+    bare_phone = bool(said.get("customerPhone")) and not re.sub(r"[\d\s+\-()]", "", text)
+    if not (bare_phone or _a_bare_name(text)):
+        return turn
+    response = getattr(getattr(turn, "execution", None), "response", None)
+    reply = getattr(response, "reply", "") or ""
+    # Only when the turn failed to answer it as anything: a product she really asked about keeps its answer, and a
+    # count question means a line was found, so only a number can take that one ("لا خليها لافندر" and "والشنطة
+    # شيلها" are product turns, not a name).
+    _failed = r"مش لاقي|تقصد أنهي منتج|Which product|couldn.t find"
+    if not re.search(_failed if not bare_phone else (_failed + r"|قطعة من أنهي منتج|كام قطعة|How many"), reply):
+        return turn
+    return replace(turn, execution=replace(turn.execution, response=response.model_copy(
+        update={"reply": _NO_ORDER_CONTACT_REPLY})))
+
+
 def _the_reply_is_in_her_language(turn, body, customer_texts, draft, carried_product=None, carried_variant=None):
     """A customer writing Arabic is answered in Arabic, whatever the model wrote.
 
@@ -6649,6 +6697,10 @@ async def execute_conversation(body,token,data,interpreter,responder,settings):
         turn = _a_collective_question_needs_a_product(turn, body, _prev_reply)
     except Exception as error:
         _log_failure('collective_question_needs_product', error)
+    try:
+        turn = _contact_data_without_an_order(turn, body, locals().get("active"))
+    except Exception as error:
+        _log_failure('contact_data_without_order', error)
     try:
         turn = _the_reply_is_in_her_language(turn, body, customer_texts, locals().get("active"),
                                              locals().get("carried_product"), locals().get("carried_variant"))
