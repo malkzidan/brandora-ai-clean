@@ -1322,7 +1322,7 @@ def test_only_a_name_offered_as_a_name_is_recorded():
     from app.conversation_api import _is_a_name_words
     for not_a_name in ("فل يا صديقي", "ملابس", "يا باشا", "هدوم", "ماشي تمام", "اسمك ايه؟"):
         assert not _is_a_name_words(not_a_name), not_a_name
-    for name in ("ساره", "محمد عصام", "ملك أحمد", "محمد علي حسن"):
+    for name in ("ساره", "أحمد محمود", "ملك أحمد", "محمد علي حسن"):
         assert _is_a_name_words(name), name
 
 
