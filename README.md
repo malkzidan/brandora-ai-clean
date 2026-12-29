@@ -1,99 +1,90 @@
-# Brandora AI — Conversational Commerce & WhatsApp Assistant
+# Brandora AI Service
 
-Intelligent conversational AI microservice built with **FastAPI**, **Python**, and **Groq LLMs** to power automated WhatsApp customer support, catalog discovery, and step-by-step order checkout for **Brandora**.
+The conversational layer of Brandora, a graduation project: a store owner manages a catalogue, and their customers talk to the shop on WhatsApp in Egyptian Arabic. This service reads the customer's message, grounds every answer in the shop's live catalogue and policies, and carries the conversation through to a confirmed order.
 
----
+The service never invents a product, a price or a policy. Every fact in a reply comes from the backend, and the reply is checked against that evidence before it is sent.
 
-## Key Features
+## What it does
 
-- **Context-Aware Natural Language Understanding:** Resolves multi-turn references, pronouns, and ordinal product selections ("عايزة أول منتج ظهر ده", "هاخد 2 منها") in Egyptian Arabic and English using conversation history and live store catalog context.
-- **Guided Step-by-Step Checkout:** Collects customer details sequentially (**Name → Phone Number → Shipping Address**), supports live quantity/item edits, generates structured order summaries, and confirms orders directly against the backend.
-- **Backend-Authoritative Grounding:** Enforces strict scope validation, live product/variant pricing checks, and inventory verification without hallucinating catalog items or prices.
-- **Production-Ready Webhook & API Integration:** Built for seamless integration with the Brandora NestJS backend, Meta WhatsApp Cloud API, and Railway deployment.
+- **Understands the customer's language.** Egyptian Arabic, English and franco-Arabic, including the shorthand people actually type: pronouns ("هاخد 2 منها"), ordinals ("عايزة أول منتج ظهر ده"), bare sizes and colours, and corrections mid-checkout.
+- **Grounds every answer in the shop.** Products, variants, prices, stock, working hours, delivery rules and return policy are read from the backend on each turn. When the shop has no answer, the reply says so rather than guessing.
+- **Runs the checkout.** Collects name, phone and address one field at a time, keeps a draft the customer can change, shows a summary with the delivery fee stated separately, and creates the order only on an explicit confirmation.
+- **Hands over to the owner.** Repeated misunderstanding, a complaint, or a request the shop has no answer for switches the conversation to the owner instead of looping.
+- **Speaks in the shop's voice.** Replies are generated from the shop's own wording and are checked for language, numbers and claims before they leave the service.
 
----
+## Architecture
 
-## Project Structure
-
-```text
-brandora-ai/
-├── app/
-│   ├── chat/             # LLM conversation understanding, natural responder & cart state
-│   ├── clients/          # Authenticated internal HTTP client for Brandora backend
-│   ├── data/             # Catalog search, routing, history & retrieval logic
-│   ├── pipeline/         # Evidence planner & OrderManager state machine
-│   ├── prompts/          # System prompts & structured response templates
-│   ├── providers/        # LLM provider integrations (Groq / OpenAI-compatible)
-│   ├── schemas/          # Pydantic models for intents, order drafts & API contracts
-│   ├── conversation_api.py
-│   └── products_api.py
-├── docs/                 # Architecture notes & validation reports
-├── tests/                # Unit, regression & acceptance test suites
-├── tools/                # E2E WhatsApp simulation & diagnostic scripts
-├── main.py               # FastAPI application entrypoint
-├── railway.json          # Railway deployment configuration
-└── requirements.txt      # Production dependencies
+```
+WhatsApp Cloud API
+        │  webhook (signed)
+        ▼
+NestJS backend  ──  catalogue, orders, conversations, auth, PostgreSQL
+        │  /v2/ai/respond  (service token, signed customer context)
+        ▼
+Brandora AI service (this repository)
 ```
 
----
+Inside the service a turn moves through four stages:
 
-## Quick Start (Local Development)
+| Stage | Module | Responsibility |
+| --- | --- | --- |
+| Understand | `app/chat`, `app/nlu.py`, `app/layer1.py` | intent, slots, references to earlier turns |
+| Retrieve | `app/data`, `app/clients` | catalogue search, business rules, conversation history from the backend |
+| Plan | `app/pipeline` | which facts the reply may use, order draft state, evidence guard |
+| Respond | `app/providers`, `app/prompts`, `app/whatsapp_format.py` | model or rules reply, then formatting for WhatsApp |
 
-### 1. Clone & Setup Virtual Environment
+Supporting packages: `app/schemas` (request, response and order-draft contracts), `app/config.py` (settings and secrets), `app/ingress.py` (signature and proxy checks).
+
+## Stack
+
+- Python 3.13, FastAPI, Pydantic v2
+- Groq and Gemini behind one provider interface, with a deterministic rules path when no model is configured
+- httpx for the internal backend client
+- pytest for the test suite
+- Railway for deployment (`railway.json`, RAILPACK builder, `/health/live` healthcheck)
+
+## Running locally
 
 ```bash
-git clone https://github.com/malkzidan/brandora-ai-clean.git
-cd brandora-ai
-
 python -m venv .venv
-
-# Windows PowerShell:
-.venv\Scripts\Activate.ps1
-
-# Linux/macOS:
-source .venv/bin/activate
-```
-
-### 2. Install Dependencies
-
-```bash
+source .venv/bin/activate          # Windows: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-```
 
-### 3. Configure Environment Variables
-
-Copy `.env.example` to `.env.local` and fill in your credentials:
-
-```bash
-cp .env.example .env.local
-```
-
-Key variables:
-
-- `GROQ_API_KEY` — API key for Groq LLM inference.
-- `BACKEND_BASE_URL` — Brandora NestJS backend URL (e.g., `http://127.0.0.1:3000`).
-- `AI_SERVICE_TOKEN` — Shared internal authentication token.
-
-### 4. Run the Service
-
-```bash
+cp .env.example .env.local         # then fill in the values below
 python -m app.local --env-file .env.local
 ```
 
-The API will be available at `http://127.0.0.1:8000` (interactive docs at `/docs`).
+The service listens on `http://127.0.0.1:8000`, with interactive docs at `/docs`.
 
----
+Required settings in `.env.local`:
 
-## Testing & Verification
+| Variable | Purpose |
+| --- | --- |
+| `GROQ_API_KEY` | model provider key, leave empty to run on the rules path |
+| `BACKEND_BASE_URL` | the NestJS backend, `http://127.0.0.1:3000` locally |
+| `AI_SERVICE_TOKEN` | token the backend presents to this service |
+| `BACKEND_SERVICE_TOKEN` | token this service presents to the backend |
+| `BACKEND_CONTEXT_PUBLIC_KEY` | public key used to verify the signed customer context |
 
-Run automated unit and acceptance tests:
+Generate the three local secrets with `python tools/gen_dev_keys.py`, and check the setup with `python tools/check_setup.py`.
+
+## Tests
 
 ```bash
 pytest
+python tools/run_customer_corpus.py
 ```
 
-Run end-to-end WhatsApp conversation simulation:
+`pytest` covers the units and the regressions. The corpus runs 150 Arabic, franco and English conversations, 413 turns in all, through the real request path without network access or a model key.
 
-```bash
-python tools/e2e_whatsapp.py --backend http://127.0.0.1:3000 --business-id <BUSINESS_ID> --phone-number-id <META_PHONE_NUMBER_ID>
-```
+## Deployment
+
+The service runs as `python -m app.server` and exposes `/health/live` and `/ready`. Configuration is entirely through environment variables; nothing is read from disk. `main.py` exposes the same application as an ASGI object for platforms that expect one.
+
+## Team
+
+Brandora is a graduation project built by three students:
+
+- **Malak Zidan**: AI service (this repository)
+- **Shrouq Shaker**: backend, NestJS API, database and WhatsApp integration
+- **Yasmin Hosam**: Android application for the store owner

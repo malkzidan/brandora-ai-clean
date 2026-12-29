@@ -1322,12 +1322,12 @@ def test_only_a_name_offered_as_a_name_is_recorded():
     from app.conversation_api import _is_a_name_words
     for not_a_name in ("فل يا صديقي", "ملابس", "يا باشا", "هدوم", "ماشي تمام", "اسمك ايه؟"):
         assert not _is_a_name_words(not_a_name), not_a_name
-    for name in ("ساره", "محمد عصام", "ملك أحمد", "محمد علي حسن"):
+    for name in ("ساره", "سارة أحمد", "ملك أحمد", "محمد علي حسن"):
         assert _is_a_name_words(name), name
 
 
 def test_a_complaint_about_the_bot_is_never_a_product_question():
-    """His turn 23: "الرد مش متناسق مع اخر رساله دايما صح؟" - the one turn where a customer says the bot is not
+    """A customer turn: "الرد مش متناسق مع اخر رساله دايما صح؟" - the one turn where a customer says the bot is not
     making sense - went to a catalogue search and asked which product. A complaint about the service is
     acknowledged and handed over, and never searches the catalogue."""
     h = her_store()
@@ -1348,7 +1348,7 @@ def test_a_complaint_about_the_bot_is_never_a_product_question():
 
 
 def test_an_availability_question_about_something_she_does_not_sell_gets_a_plain_no():
-    """His turn 24: "كنت عايز اعرف هل عندكم قمصان ؟" was answered from the product in view, then with three
+    """A customer turn: "كنت عايز اعرف هل عندكم قمصان ؟" was answered from the product in view, then with three
     products he never asked about. A plain no and the departments is the honest answer - and the request form
     ("عايزة عطر") keeps the offer of what the shop does have, which is the shape its own row was written for."""
     h = her_store()

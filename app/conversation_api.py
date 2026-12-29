@@ -3276,7 +3276,7 @@ _ASKS_FOR_A_NAME = re.compile(r"اسمك|اسم حضرتك|your name|البيا�
 def _contact_data_without_an_order(turn, body, draft, previous_reply=""):
     """A phone number or a name with no order open is contact data, not a product search.
 
-    "01025429399" with nothing open was answered "قطعة من أنهي منتج؟ اكتبلي اسم المنتج", and "محمد عصام محمد" was
+    "01000000001" with nothing open was answered "قطعة من أنهي منتج؟ اكتبلي اسم المنتج", and "سارة أحمد محمود" was
     answered "مش لاقي حاجة في المتجر تطابق كلامك. تقصد أنهي منتج؟". Both are the customer handing over his details;
     the answer says they are understood and offers to start the order they belong to, in the shop's own words.
     """

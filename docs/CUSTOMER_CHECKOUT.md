@@ -121,7 +121,7 @@ $env:PYTHON_DOTENV_DISABLED='1'
 $env:BRANDORA_BACKEND_ROOT='<absolute path to a built local Backend>'
 python -m pytest -q
 python -m compileall -q app main.py tools
-python tools/verify_current_backend.py --backend-root $env:BRANDORA_BACKEND_ROOT
+python tools/check_setup.py
 ```
 
 `tests/test_customer_checkout.py` drives the real signed AI HTTP route through

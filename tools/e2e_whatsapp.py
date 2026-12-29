@@ -93,7 +93,7 @@ def main() -> int:
                 fresh = [m for m in ai_messages() if m["id"] not in known]
                 reply = fresh[0] if fresh else None
             if reply is None:
-                print(f"  FAIL: no AI reply within {a.timeout:.0f}s. Check the Backend log and the AI log (see TESTING_GUIDE_AR.md, Troubleshooting).")
+                print(f"  FAIL: no AI reply within {a.timeout:.0f}s. Check the Backend log and the AI log.")
                 ok = False
                 continue
             meta = reply.get("aiMeta") or {}
