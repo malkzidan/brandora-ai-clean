@@ -1,6 +1,6 @@
 """A message that brings its own subject is never answered from the product in view.
 
-Mohammad Essam's turn 24 - "تمام كده بدأت تفهمني كنت عايز اعرف هل عندكم قمصان ؟" - was answered
+the customer's turn 24 - "تمام كده بدأت تفهمني كنت عايز اعرف هل عندكم قمصان ؟" - was answered
 "محتاج كام قطعة من سلسلة مفاتيح مكرمية صغيرة؟": the cart held the line in view for a message that named a
 product the store may not have, and the held line then replaced the plan's own answer with its count question.
 """
@@ -41,7 +41,7 @@ def test_a_different_product_question_is_not_answered_with_the_count_of_the_one_
 
 
 def test_the_cart_never_composes_the_count_of_the_line_in_view_for_a_new_subject(monkeypatch):
-    """Mohammad Essam's turn 24, on the catalogue and the turns the live conversation used.
+    """the customer's turn 24, on the catalogue and the turns the live conversation used.
 
     The cart is asked for a reply on every turn; on the turn that asks whether the store has shirts, the reply
     it hands back must not be the count question for the keychain that happened to be in view.
