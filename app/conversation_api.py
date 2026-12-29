@@ -3267,7 +3267,13 @@ def _a_name_statement_that_is_not_a_name(turn, body, draft):
         update={"reply": "ممكن اسمك بالكامل؟", "orderDraft": kept})))
 
 
-def _contact_data_without_an_order(turn, body, draft):
+# "اسمي محمد", "أنا محمد": the message introduces itself as a name, so it is contact data even with no order open.
+_NAME_INTRO = re.compile(r"^(?:اسمي|اسمى|أنا|انا|my name is)\s+", re.I)
+# The bot asking for a name is what makes the next short phrase an answer to that question.
+_ASKS_FOR_A_NAME = re.compile(r"اسمك|اسم حضرتك|your name|البيانات دي|your details", re.I)
+
+
+def _contact_data_without_an_order(turn, body, draft, previous_reply=""):
     """A phone number or a name with no order open is contact data, not a product search.
 
     "01025429399" with nothing open was answered "قطعة من أنهي منتج؟ اكتبلي اسم المنتج", and "محمد عصام محمد" was
@@ -3284,7 +3290,13 @@ def _contact_data_without_an_order(turn, body, draft):
     except Exception:
         said = {}
     bare_phone = bool(said.get("customerPhone")) and not re.sub(r"[\d\s+\-()]", "", text)
-    if not (bare_phone or _a_bare_name(text)):
+    # A short Arabic phrase is only contact data when the conversation makes it so: the bot asked for a name, or
+    # the phrase introduces itself as one. Without that, "ساعة يد رجال" in a shop that sells no watches was answered
+    # "مفيش طلب مفتوح عندي أسجل عليه البيانات دي" instead of "مش لاقي حاجة في المتجر" - a customer asking for
+    # something the shop does not sell was told there is no open order.
+    introduced = bool(_NAME_INTRO.search(normalize(text)))
+    asked_for_name = bool(_ASKS_FOR_A_NAME.search(previous_reply or ""))
+    if not (bare_phone or (_a_bare_name(text) and (introduced or asked_for_name))):
         return turn
     response = getattr(getattr(turn, "execution", None), "response", None)
     reply = getattr(response, "reply", "") or ""
@@ -6728,7 +6740,7 @@ async def execute_conversation(body,token,data,interpreter,responder,settings):
     except Exception as error:
         _log_failure('name_statement_not_a_name', error)
     try:
-        turn = _contact_data_without_an_order(turn, body, locals().get("active"))
+        turn = _contact_data_without_an_order(turn, body, locals().get("active"), _prev_reply)
     except Exception as error:
         _log_failure('contact_data_without_order', error)
     try:
