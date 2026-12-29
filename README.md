@@ -83,8 +83,9 @@ The service runs as `python -m app.server` and exposes `/health/live` and `/read
 
 ## Team
 
-Brandora is a graduation project built by three students:
+Brandora is a graduation project built by four students:
 
 - **Malak Zidan**: AI service (this repository)
 - **Shrouq Shaker**: backend, NestJS API, database and WhatsApp integration
+- **Yomna Abu Zeid**: backend, NestJS API, database and WhatsApp integration
 - **Yasmin Hosam**: Android application for the store owner
