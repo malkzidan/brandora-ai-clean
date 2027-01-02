@@ -52,6 +52,9 @@ class CanonicalAiResponse(BaseModel):
     # The three starter buttons: a short label the channel can render on a button (20 characters or fewer)
     # and the full question it sends. The Backend prefers the label when it is present.
     starterSuggestions: tuple[StarterSuggestion, ...] | None = None
+    # A real handoff asked for by the AI (complaint, insult, a detail it got wrong): the Backend switches the AI
+    # off for this conversation and tells the owner once. Never the review marker.
+    handoffReason: str | None = None
 
     @model_serializer(mode='wrap')
     def wire(self, handler):
@@ -62,6 +65,8 @@ class CanonicalAiResponse(BaseModel):
             result.pop('confirmedOrder', None)
         if self.selection is None:
             result.pop('selection', None)
+        if self.handoffReason is None:
+            result.pop('handoffReason', None)
         return result
 
     @model_validator(mode='after')

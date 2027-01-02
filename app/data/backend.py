@@ -61,9 +61,10 @@ class BackendDataAccess:
         self._client = client
 
     async def _read(self, method: str, args: tuple, *, context_token: str,
-                    data_type: type[T], check: Callable[[T], None]) -> RetrievalOutcome[T]:
+                    data_type: type[T], check: Callable[[T], None],
+                    extra: dict | None = None) -> RetrievalOutcome[T]:
         try:
-            raw = await getattr(self._client, method)(*args, context_token=context_token)
+            raw = await getattr(self._client, method)(*args, context_token=context_token, **(extra or {}))
         except BackendAuthenticationError:
             return RetrievalOutcome(status=RetrievalStatus.AUTHORIZATION_FAILED, error="authorization_failed")
         except BackendTimeoutError:
@@ -89,12 +90,14 @@ class BackendDataAccess:
         return RetrievalOutcome(status=_status(envelope.data), envelope=envelope)
 
     async def get_products(self, limit: int = 20, offset: int = 0, *,
-                           scope: ExpectedScope, context_token: str) -> RetrievalOutcome[Page[Product]]:
+                           scope: ExpectedScope, context_token: str,
+                           isActive: bool | None = None) -> RetrievalOutcome[Page[Product]]:
         def check(page):
             for product in page.items:
                 _product(product, scope)
         return await self._read("get_products", (limit, offset), context_token=context_token,
-                                data_type=Page[Product], check=check)
+                                data_type=Page[Product], check=check,
+                                extra=None if isActive is None else {"isActive": isActive})
 
     async def get_product_details(self, product_id: UUID, *, scope: ExpectedScope,
                                   context_token: str) -> RetrievalOutcome[Product]:

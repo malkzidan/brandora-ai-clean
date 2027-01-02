@@ -108,6 +108,10 @@ class Settings:
     stock_quantity_disclosure_businesses: tuple[str, ...] = ()
     # The model reads each message; the code decides every fact. Off by default so the corpus runs both ways.
     model_understanding_enabled: bool = False
+    # LLM-first reading: the model decides what the message means on every turn, and the rules become the guard
+    # that vetoes what it cannot do (an invented price, a product that is not in the catalogue, an order action).
+    # Off by one environment variable, so the previous behaviour comes back without a deploy.
+    model_understanding_first: bool = True
     backend_base_url: str | None = None
     backend_service_token: str | None = field(default=None, repr=False)  # AI -> Backend only
     backend_context_public_key: str | None = field(default=None, repr=False)
@@ -194,6 +198,7 @@ def load_settings() -> Settings:
         integration_timeout_seconds=_num("INTEGRATION_TIMEOUT_SECONDS", 25.0),
         stock_quantity_disclosure_businesses=_models("STOCK_QUANTITY_DISCLOSURE_BUSINESSES", ()),
         model_understanding_enabled=(os.getenv("MODEL_UNDERSTANDING_ENABLED") or "").strip().lower() in {"1","true","yes","on"},
+        model_understanding_first=(os.getenv("MODEL_UNDERSTANDING_FIRST") or "on").strip().lower() in {"1","true","yes","on"},
         backend_base_url=(os.getenv("BACKEND_BASE_URL") or "").strip() or None,
         backend_service_token=(os.getenv("BACKEND_SERVICE_TOKEN") or "").strip() or None,
         backend_context_public_key=(os.getenv("BACKEND_CONTEXT_PUBLIC_KEY") or "").replace("\\n", "\n").strip() or None,

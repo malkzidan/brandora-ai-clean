@@ -187,7 +187,7 @@ class RequestProductData:
             if selected.effectivePrice is None:
                 return None
             items.append(OrderDraftItem(productId=parent.id, variantId=selected.id, productName=parent.name,
-                                        variantLabel=", ".join(f"{key}: {value}" for key, value in selected.optionValues.items()),
+                                        variantLabel=_variant_label(selected.optionValues),
                                         unitPrice=Decimal(str(selected.effectivePrice)), quantity=row.quantity))
         return OrderDraft(stage=stage, items=tuple(items), customerName=stored.customerName,
                           customerPhone=stored.customerPhone, shippingAddress=stored.shippingAddress,
@@ -270,7 +270,11 @@ _NOT_A_NAME_AT_ALL = frozenset(normalize(w) for w in (
     # A present-tense verb and the loanwords customers use about the goods, never about themselves: "تكون هاند
     # ميد" was stored as the customer's name - "تكون" - and she was greeted by it before being asked for the
     # bedsheet's size, a detail she never gave.
-    "تكون يكون اكون نكون هاند ميد handmade").split())
+    "تكون يكون اكون نكون هاند ميد handmade "
+    # A request for something, not a name. After an order "أي تاني" was recorded as the customer's name - "أي" -
+    # and answered "تمام يا أي، الاسم اتسجل" plus the phone question, and "اوصفلي ساعة اليد" the same way.
+    "تاني تانى تانيه تانية اوصفلي وصفلي وصفي قولي قوللي قولى ابعتلي ابعتيلي وريني فرجيني اعرض اعرضي "
+    "اشرح اشرحي فهمني عندك عندكم عندكو فين فينك ازاي إزاي كام بكام ايه إيه describe show another more").split())
 # Words that are never a name, whatever the message looks like: discourse markers, acknowledgements, verbs,
 # pronouns, conjunctions and question words. "خلاص" or "ابعتلي" is what she said, not who she is, and a name
 # captured from one of them also hijacks the answer she actually needed.
@@ -288,6 +292,9 @@ _NAME_STOPWORDS = frozenset(normalize(w) for w in (
     "يا صديقي صديقى باشا حبيبي حبيبى فندم استاذ أستاذ مدام كابتن اخويا اخويه زميلي زميلى "
     "ملابس هدوم هدية هديه شنط شموع اكسسوارات اكسسوار مفروشات مكرمية عطور جزم احذية أحذية "
     "هو هي انا انت انتي حضرتك طبعا اكيد اكييد بالتأكيد يارب ياخد يدوب اسف اسفة اسفه معليش انتظر "
+    # A preposition is never part of a name: "في برطمان" was stored as the name "في" and answered
+    # "تمام يا في، الاسم اتسجل".
+    "في فى على علي من مع عن إلى الى عند عندك عندكم برطمان برطمانه "
     "ok okay fine thanks thank you hi hello hey bye yes no sure please sorry great good cool yeah yep "
     "nope alright awesome perfect noted got it").split())
 
@@ -447,6 +454,28 @@ def _customer_slots(texts, *, order_open=False, expecting=None):
     return slots
 
 
+_EMPTY_OPTION_VALUES = frozenset({"unspecified", "غير محدد", "غيرمحدد", "none", "null", "-", ""})
+
+
+def _variant_label(option_values, *, with_keys: bool = True) -> str:
+    """A variant's options as a customer should read them: no empty row, never "Unspecified".
+
+    A variant row carries "Unspecified" for an option it does not set (the candle's Colour next to its Scent), and
+    that raw value reached a customer three times: in the stock-refusal line, in a product line and in a summary.
+    One filter, used by every place that prints an option.
+    """
+    pairs = [(str(key), str(value).strip()) for key, value in (option_values or {}).items()]
+    pairs = [(key, value) for key, value in pairs if value.lower() not in _EMPTY_OPTION_VALUES]
+    if not pairs:
+        return ""
+    if with_keys:
+        return ", ".join(f"{key}: {value}" for key, value in pairs)
+    return " ".join(value for _, value in pairs)
+
+
+_option_label_for = _variant_label
+
+
 def _draft_from_cart(cart, texts, previous=None):
     items = []
     for item in cart.items.values():
@@ -454,7 +483,7 @@ def _draft_from_cart(cart, texts, previous=None):
         variant = next((v for v in getattr(product, "variants", ()) if v.id == item.variantId), None) if product else None
         if product is None or variant is None or variant.effectivePrice is None:
             return None
-        label = ", ".join(f"{key}: {value}" for key, value in variant.optionValues.items())
+        label = _variant_label(variant.optionValues)
         items.append(OrderDraftItem(productId=product.id, variantId=variant.id, productName=product.name,
                                     variantLabel=label, unitPrice=Decimal(str(variant.effectivePrice)),
                                     quantity=item.quantity))
@@ -570,6 +599,11 @@ def _has_product_noun(message) -> bool:
 
 
 
+def _number_is_a_declared_option(text, products):
+    """True when the number she said is a declared option of any product in view."""
+    return any(_matches_declared_option(text, product) for product in (products or ()))
+
+
 def _matches_declared_option(text, product):
     """True when the number she said is one of the product's declared option values.
 
@@ -587,6 +621,15 @@ def _matches_declared_option(text, product):
     for values in ((product.get("options") if isinstance(product, dict)
                     else getattr(product, "options", None)) or {}).values():
         for value in (values or ()):
+            declared |= set(re.findall(r"\d+", normalize(str(value))))
+    # The declared options are not always on the product row: this store keeps them on its variants, and a guard
+    # that read only `options` missed every size. "18" on a bracelet with sizes 16 and 18 was read as eighteen
+    # pieces, and the reply said she had asked for a count she never gave.
+    for variant in (((product.get("variants") if isinstance(product, dict)
+                     else getattr(product, "variants", ())) or ())):
+        values = ((variant.get("optionValues") if isinstance(variant, dict)
+                   else getattr(variant, "optionValues", {})) or {})
+        for value in values.values():
             declared |= set(re.findall(r"\d+", normalize(str(value))))
     return any(number in declared for number in digits)
 
@@ -889,7 +932,18 @@ def _named_product_in(message, products):
                     break
         if (score, exact) == (best_score, best_exact):
             ties += 1
-    return best if ties == 1 else None
+    if best is None or ties != 1:
+        return None
+    # A one-word product name is also an ordinary word: the catalogue row called "محمد" made any message that
+    # merely contains "محمد" - his own name, a sentence about him - resolve to that row and answer "المنتج ده غير
+    # متوفر حالياً.". Such a name counts only when the message asks about a product and carries the name as a whole.
+    name = _name_of(best)
+    if len([part for part in name.split() if part]) <= 1:
+        if not _PRODUCT_QUERY_SHAPE.search(normalize(message or "")):
+            return None
+        if normalize(name) not in normalize(message or ""):
+            return None
+    return best
 
 
 def _is_catalog_name(name, products=None):
@@ -939,6 +993,112 @@ def _looks_like_address(text):
         return False
     return (len(value) >= 10 and len(value.split()) >= 2 and not value.endswith(("?", "؟"))
             and has_letters(value) and not _is_other_intent(value))
+
+
+# A colour is not a person's name: "الاسم: الاخضر" put a colour in the name slot, and the summary then read
+# "الاسم: الاخضر" while the customer's own name was never asked for again.
+_COLOUR_NAMES = frozenset(normalize(word) for word in (
+    "اسود أسود ابيض أبيض احمر أحمر ازرق أزرق اخضر أخضر اصفر أصفر بني بيج رمادي وردي ذهبي فضي برتقالي "
+    "لافندر موف بنفسجي كحلي تركواز").split())
+
+
+def _without_article(word):
+    """The word without a leading "ال": "الاخضر" and "اخضر" are the same colour."""
+    text = normalize(str(word or ""))
+    return text[2:] if text.startswith("ال") and len(text) > 3 else text
+
+
+def _product_option_values(products):
+    """Every option value the products in view record, normalised: a colour or a size is never a name."""
+    values = set()
+    for product in (products or ()):
+        for variant in (getattr(product, "variants", ()) or ()):
+            for value in (getattr(variant, "optionValues", {}) or {}).values():
+                text = normalize(str(value))
+                if text:
+                    values.add(text)
+                    values.add(_without_article(text))
+    return values
+
+
+def _the_name_slot_needs_a_name(draft, products):
+    """True when the order's name slot is empty, or holds something that is not a person's name."""
+    stored = str(getattr(draft, "customerName", "") or "").strip()
+    if not stored:
+        return True
+    if (_is_catalog_name(stored, products) or _without_article(stored) in _COLOUR_NAMES
+            or _without_article(stored) in _product_option_values(products)):
+        return True
+    return not _looks_like_name(stored)
+
+
+def _a_phone_number_is_acknowledged(turn, body, bounded):
+    """A turn that is nothing but a phone number on an open order is acknowledged, whatever composed the reply.
+
+    "01011112222" at the confirming stage was answered with the order summary alone: the number was stored, and
+    the sentence that says so never reached the customer because the model composed that turn over the draft. The
+    reply is written here from the draft the turn holds - the one it produced when it stored the number, else the
+    one the Backend serves - and nothing is rewritten on the draft itself, so an unchanged number cannot move its
+    revision or its confirmation snapshot. A message carrying anything besides the number is not this turn.
+    """
+    said = (body.message or "").strip()
+    if not said:
+        return turn
+    phone = _customer_slots([said], order_open=True).get("customerPhone")
+    if not phone or not _only_a_phone(said, phone):
+        return turn
+    response = getattr(getattr(turn, "execution", None), "response", None)
+    if response is None:
+        return turn
+    draft = getattr(response, "orderDraft", None) or getattr(bounded, "order_draft", None)
+    if draft is None or not getattr(draft, "items", None):
+        return turn
+    arabic = getattr(getattr(getattr(turn, "understanding", None), "meaning", None), "language", "ar") != "en"
+    acknowledgement = "تمام، الرقم اتسجل." if arabic else "Got it, your number is saved."
+    field = next((key for key in _SLOT_ORDER if key in draft.missing_fields()), None)
+    if field is None:
+        reply = acknowledgement + "\n" + _review_reply(draft, arabic)
+    else:
+        reply = acknowledgement + " " + _SLOT_QUESTION[field][0 if arabic else 1]
+    return replace(turn, execution=replace(turn.execution, response=response.model_copy(
+        update={"reply": reply, "requiresReview": False, "orderCandidate": None})))
+
+
+def _only_a_phone(text, phone):
+    """True when the message is nothing but the number: no name, no address, no product beside it."""
+    if not phone:
+        return False
+    said = re.sub(r"[\d\s+\-()]", " ", normalize(text or ""))
+    words = [word for word in said.split() if word not in
+             {"رقمي", "رقم", "موبايل", "تليفون", "هاتف", "phone", "number", "هو", "ده", "دا", "هي",
+              "على", "علي", "بتاعي", "الجديد", "جديد", "كمان"}]
+    return not words
+
+
+def _a_name_statement_offers_a_name(text, products):
+    """(name, said_outright): the name this message offers, and whether it said outright that it is a name.
+
+    "اسمي مش ملابس" is a name statement the shop cannot keep: it offers no name, and it is not a product either.
+    A bare "محمد عصام محمد" offers a name. A product's own name, a colour or a size offers none: those belong to
+    the line, not to the customer, and reading one as a name is how "لا خليها لافندر" greeted her as "لا".
+    """
+    said = (text or "").strip()
+    if not said or said.endswith(("?", "؟")):
+        return None, False
+    options = _product_option_values(products)
+    if _A_NAME_STATEMENT.search(normalize(said)):
+        marker = _NAME_MARKER.search(said)
+        value = (marker.group(1) if marker else "").strip(" ،,.:؛!")
+        value = re.split(r"\s+(?:و?(?:العنوان|عنواني|رقمي|تليفوني)|(?:my )?(?:address|phone)\b)|[,،\n]",
+                         value, maxsplit=1, flags=re.I)[0].strip(" ،,.:؛!")
+        if (value and _looks_like_name(value) and not _is_catalog_name(value, products)
+                and normalize(value) not in options and _without_article(value) not in _COLOUR_NAMES):
+            return value[:120], True
+        return None, True
+    if (_looks_like_name(said) and not _is_catalog_name(said, products)
+            and normalize(said) not in options and _without_article(said) not in _COLOUR_NAMES):
+        return said[:120], False
+    return None, False
 
 
 def slot_update(draft, text):
@@ -1174,6 +1334,13 @@ def _asks_to_read_back(text):
 _BLOCK_SHAPE = re.compile(r"ملخص طلبك|الإجمالي:|المجموع:|Order summary|Total:", re.I)
 
 
+# The field acknowledgement the checkout composition writes in front of the summary ("تمام، الرقم متسجل."):
+# it is the turn's own sentence about what it just recorded, and the block behind it is the order's.
+_FIELD_ACKNOWLEDGED = re.compile(
+    r"^تمام(?: يا [\u0600-\u06FF]{1,20})?، "
+    r"(?:الاسم|الرقم|العنوان|الاسم و الرقم|الاسم و العنوان|الرقم و العنوان) اتسجل\.?$")
+
+
 def _finalise_reply_text(said, draft, arabic, *, order_block=True):
     """The reply a turn delivers, finished in one place.
 
@@ -1188,7 +1355,15 @@ def _finalise_reply_text(said, draft, arabic, *, order_block=True):
     """
     said = said or ""
     if order_block and draft is not None and not draft.missing_fields():
-        return _review_reply(draft, arabic)
+        block = _review_reply(draft, arabic)
+        head = said.strip()
+        if head.endswith(block):
+            # The turn already rendered this draft's block, so the sentence in front of it is the turn's own
+            # acknowledgement of a field it just recorded: the customer must hear it, not lose it to the block.
+            lead = head[: -len(block)].strip()
+            if lead and _FIELD_ACKNOWLEDGED.match(lead):
+                return lead + "\n" + block
+        return block
     if _BLOCK_SHAPE.search(said) and (draft is None or draft.missing_fields()):
         _log_failure('block_without_complete_draft',
                      RuntimeError(f"revision={getattr(draft, 'revision', None)} "
@@ -1198,8 +1373,21 @@ def _finalise_reply_text(said, draft, arabic, *, order_block=True):
 
 
 def _finalise_turn(turn, draft, arabic):
-    """The turn with its reply finished in one place: the same finaliser, on the exit that had none."""
+    """The turn with its reply finished in one place: the same finaliser, on the exit that had none.
+
+    A field recorded on this turn is on the draft the turn produced, not on the one the caller read before it: when
+    the reply already ends with that draft's block, that is the draft the block is about. Rendering from the older
+    draft showed the phone she had just given as still missing and dropped the acknowledgement in front of it.
+    """
     said = getattr(turn.execution.response, "reply", "") or ""
+    produced = getattr(turn.execution.response, "orderDraft", None)
+    if (produced is not None and getattr(produced, "items", None)
+            and not produced.missing_fields()
+            and draft is not None and not draft.missing_fields()
+            and said.strip().endswith(_review_reply(produced, arabic))):
+        # The turn already rendered its own block from the draft it just produced, acknowledgement and all:
+        # finishing it from the draft the caller read before the turn would undo what this turn recorded.
+        return turn
     _registered = (turn.execution.response.confirmedOrder is not None
                    or getattr(draft, "stage", None) == OrderStage.CONFIRMED)
     fixed = _finalise_reply_text(said, draft, arabic, order_block=not _registered)
@@ -1220,7 +1408,7 @@ def _preview_one_piece(details, product, variant):
     price = getattr(variant, "effectivePrice", None)
     if price is None:
         return None
-    label = ", ".join(f"{key}: {value}" for key, value in (getattr(variant, "optionValues", {}) or {}).items())
+    label = _variant_label(getattr(variant, "optionValues", {}) or {})
     item = OrderDraftItem(productId=product.id, variantId=variant.id, productName=product.name,
                           variantLabel=label, unitPrice=Decimal(str(price)), quantity=1)
     base = details if details is not None else OrderDraft()
@@ -1246,8 +1434,9 @@ def _review_reply(draft: OrderDraft, arabic: bool) -> str:
         joined = '، '.join(missing) if arabic else ', '.join(missing)
         return (f'لسه محتاج {joined} قبل ما أقدر أعرض ملخص الطلب الكامل.' if arabic
                 else f'I still need {joined} before I can show the complete order summary.')
-    lines = [f'ملخص طلبك (نسخة {draft.revision}):' if arabic
-             else f'Your order summary (revision {draft.revision}):']
+    # The revision number is an internal counter between the AI and the Backend: the customer's summary names
+    # the order, never the draft version it was rendered from ("ملخص طلبك (نسخة 6)" reached a customer).
+    lines = ['ملخص طلبك:' if arabic else 'Your order summary:']
     subtotal = Decimal('0.00')
     for item in draft.items:
         line = item.unitPrice * item.quantity
@@ -1361,7 +1550,7 @@ def _option_swap(previous, cart, text, carried_product=None):
         if len(candidates) != 1:
             continue
         variant = candidates[0]
-        label = ", ".join(f"{key}: {value}" for key, value in variant.optionValues.items())
+        label = _variant_label(variant.optionValues)
         new_item = item.model_copy(update={"variantId": variant.id, "variantLabel": label,
                                            "unitPrice": Decimal(str(variant.effectivePrice))})
         items = tuple(new_item if position == index else other
@@ -1399,7 +1588,8 @@ async def _line_products(active, cart, bounded, scope, token):
             cart.products[outcome.envelope.data.id] = outcome.envelope.data
 
 
-async def _read_catalogue(bounded, scope, token, *, pages: int = 3, page_size: int = 20):
+async def _read_catalogue(bounded, scope, token, *, pages: int = 3, page_size: int = 20,
+                          include_inactive: bool = False):
     """The store's products, read the way the backend serves them: one page at a time.
 
     Returns (items, status). The status is reported on the turn's capture line, because a catalogue read that
@@ -1410,7 +1600,8 @@ async def _read_catalogue(bounded, scope, token, *, pages: int = 3, page_size: i
     items: list = []
     for index in range(pages):
         try:
-            outcome = await bounded.get_products(page_size, index * page_size, scope=scope, context_token=token)
+            outcome = await bounded.get_products(page_size, index * page_size, scope=scope, context_token=token,
+                                                 isActive=None if not include_inactive else False)
         except Exception as error:
             return items, f"failed:exception:{type(error).__name__}"
         if getattr(outcome, "envelope", None) is None:
@@ -1844,6 +2035,67 @@ async def _apply_checkout_state(turn, cart, customer_texts, bounded, scope, toke
             model = model.model_copy(update={
                 "reply": empty_reply_fallback(turn.understanding.meaning.language)})
         return replace(turn, execution=replace(turn.execution, response=model))
+    # A name statement is the name, whatever the order was waiting for. It is read and answered here, in the
+    # checkout composition, because this is where the turn knows which field it is waiting for and because the
+    # reply composed after the stage chain is the one the customer reads: a stage that writes the name loses it.
+    try:
+        _said_name_turn = customer_texts[-1] if customer_texts else ""
+        _said_other_slots = (_customer_slots([_said_name_turn], order_open=True) if _said_name_turn else {})
+        _an_order_is_open = (bool(getattr(previous, "items", None)) or bool(cart.items)
+                             or bool(getattr(cart, "pending", None)))
+        _phone_now = _said_other_slots.get("customerPhone")
+        # One message that already carries a phone or an address is the existing detail turn, not a name turn.
+        if (_an_order_is_open and _said_name_turn and not option_answer
+                and not _said_other_slots.get("customerPhone") and not _said_other_slots.get("shippingAddress")):
+            _name_products = list(getattr(getattr(turn.execution, "retrieval", None), "candidates", ()) or ())
+            _name_products += [cart.products[key] for key in list(getattr(cart, "products", {}) or {})]
+            if carried_product is not None and carried_product not in _name_products:
+                _name_products.append(carried_product)
+            _offered_name, _said_outright = _a_name_statement_offers_a_name(_said_name_turn, _name_products)
+            _name_base = previous if (previous is not None and getattr(previous, "items", None)) else None
+            if _name_base is None and cart.items:
+                try:
+                    _name_base = _draft_from_cart(cart, customer_texts, _seed)
+                except Exception:
+                    _name_base = None
+            _quiet_name = {'requiresReview': False, 'orderCandidate': None, 'confirmedOrder': None}
+            if (_said_outright and not _offered_name
+                    and (_name_base is None or _the_name_slot_needs_a_name(_name_base, _name_products))):
+                # "اسمي مش ملابس": a name statement the shop cannot keep. Nothing is stored; the name is asked for.
+                return finish(intent='PURCHASE_INTENT', orderDraft=previous,
+                              reply=_SLOT_QUESTION["customerName"][0 if arabic else 1], **_quiet_name)
+            if (_offered_name and _name_base is not None
+                    and _the_name_slot_needs_a_name(_name_base, _name_products)):
+                _name_updates = {"customerName": _offered_name}
+                _stored_address = str(getattr(_name_base, "shippingAddress", "") or "").strip()
+                if _stored_address and (_A_NAME_STATEMENT.search(normalize(_stored_address))
+                                        or normalize(_stored_address) == normalize(_offered_name)):
+                    # The same words went into the address slot once. A name is not a delivery address: it comes
+                    # out, so the address that is still needed is asked for instead of being submitted as a name.
+                    _name_updates["shippingAddress"] = None
+                _named = OrderManager.modify(_name_base, **_name_updates)
+                return finish(intent='PURCHASE_INTENT', orderDraft=_named,
+                              reply=_checkout_reply(_named, arabic,
+                                                    lead=f"تمام يا {_offered_name.split()[0]}، الاسم اتسجل"),
+                              **_quiet_name)
+    except Exception as error:
+        _log_failure('name_statement_is_the_name', error)
+    # A phone number is a field value in every stage, the confirming stage included. It is acknowledged here, in
+    # the composition, so the sentence the customer reads is about the turn that recorded it: a reply finished
+    # later from the draft read before the turn loses both the sentence and the number.
+    try:
+        if (_phone_now and _an_order_is_open and not option_answer and _only_a_phone(_said_name_turn, _phone_now)
+                and not _said_other_slots.get("shippingAddress") and not _said_other_slots.get("customerName")
+                and not product_anchors(_said_name_turn)
+                and previous is not None and getattr(previous, "items", None)):
+            _same_phone = str(getattr(previous, "customerPhone", "") or "") == str(_phone_now)
+            # A number the order already holds is not a rewrite: the draft keeps its revision and its snapshot.
+            _phone_draft = previous if _same_phone else OrderManager.modify(previous, customerPhone=_phone_now)
+            return finish(intent='PURCHASE_INTENT', orderDraft=_phone_draft,
+                          reply=_checkout_reply(_phone_draft, arabic, lead="تمام، الرقم اتسجل"),
+                          requiresReview=False, orderCandidate=None, confirmedOrder=None)
+    except Exception as error:
+        _log_failure('phone_in_every_stage', error)
     # A correction of a field on the order is an edit of that field, never a complaint: it is answered by taking
     # the new value, or by asking for it, and then the order carries on exactly where it was.
     _correction = _field_correction(customer_texts[-1] if customer_texts else "")
@@ -2365,9 +2617,21 @@ async def _apply_checkout_state(turn, cart, customer_texts, bounded, scope, toke
         return turn
     # A count above the line's own recorded stock: say which product it was and what is actually available, then
     # keep the rest of the order exactly as it was.
-    if getattr(cart, "stock_short", None):
+    if getattr(cart, "stock_short", None) and _stock_refusal_fits(body.message, cart.stock_short):
         _short = cart.stock_short
-        _label = ", ".join(str(value) for value in (_short["variant"].optionValues or {}).values())
+        if _short.get("requested") is None:
+            # No count was ever stated, so there is nothing to be short of. The answer is the count question, said
+            # plainly, and nothing about availability: asserting "المتاح أقل من كده" about a number she never gave
+            # is a false statement about the shop's stock. No draft goes back with a line either, because the only
+            # number this turn could write is one she never said.
+            cart.stock_short = None
+            return finish(intent='PURCHASE_INTENT', requiresReview=False,
+                          reply=('محتاج كام قطعة؟' if arabic else 'How many would you like?'),
+                          orderDraft=(previous if (previous is not None and getattr(previous, "items", None)) else None),
+                          orderCandidate=None, confirmedOrder=None)
+        # Only the options she actually chose: a variant row carries "Unspecified" for the ones it does not set, and
+        # "لون: Unspecified" reached a customer in the stock refusal.
+        _label = _variant_label(_short["variant"].optionValues or {}, with_keys=False)
         _name = getattr(_short["product"], "name", "")
         _line = _name + (f" ({_label})" if _label else "")
         _reply = ((f"الكمية اللي طلبتيها من {_line} المتاح منها {_short['available']} بس، تحبي أقللها؟")
@@ -2391,7 +2655,7 @@ async def _apply_checkout_state(turn, cart, customer_texts, bounded, scope, toke
             # wire holding what the shop can actually send, which is the only number an order may be created from.
             _line_product = _short["product"]
             _line_variant = _short["variant"]
-            _line_label = ", ".join(f"{key}: {value}" for key, value in (_line_variant.optionValues or {}).items())
+            _line_label = _variant_label(_line_variant.optionValues or {})
             _held_draft = OrderDraft(
                 items=(OrderDraftItem(productId=_line_product.id, variantId=_line_variant.id,
                                       productName=_line_product.name, variantLabel=_line_label,
@@ -2404,9 +2668,12 @@ async def _apply_checkout_state(turn, cart, customer_texts, bounded, scope, toke
             _kept = OrderManager.collecting_or_confirming(_held_draft)
         cart.stock_short = None
         from .chat.suggestions import SuggestedOrder
+        # No orderCandidate on a refused quantity: its reviewReasons force requiresReview=True in the response
+        # validator, and that put the chat in the owner's review list for an ordinary "قطعتين". The clamped line
+        # goes back as the draft, which is all the checkout needs.
         return finish(intent='PURCHASE_INTENT', requiresReview=False, reply=_reply,
                       orderDraft=_kept if (_kept is not None and _kept.items) else None,
-                      orderCandidate=SuggestedOrder(items=list(cart.items.values()), discountRequest=None).model_dump(mode='json'),
+                      orderCandidate=None,
                       confirmedOrder=None)
     # "كام بقى الإجمالي": total what the lines add up to, then carry on with the one detail still missing.
     if _TOTAL_ASK.search(normalize(customer_texts[-1] if customer_texts else "")):
@@ -2898,14 +3165,212 @@ _CLARIFY_REPLY = re.compile(r"تقصد أنهي منتج|ممكن توضحلي|w
 _BOT_COMPLAINT = re.compile(r"(?:الرد|ردك|ردودك|رسايلك|اجوبتك|أجوبتك|كلامك|ردود)"
                             r"[^.؟?!\n]{0,40}(?:مش|مش|غير|متناسق|مفهوم|واضح|مظبوط|صح|غلط)"
                             r"|مش\s*متناسق|بتكرر|بتعيد|بتتكلم مع نفسك|مش فاهمني|مش فاهمه|مش بتفهم|مش بتفهمني"
-                            r"|your replies|you (?:do not|don.t) understand|not consistent|you repeat", re.I)
+                            r"|your replies|you (?:do not|don.t) understand|not consistent|you repeat"
+                            # An insult is a complaint: "انت غبي على فكره" was answered with a product search.
+                            r"|(?:^|\s)(?:انت|انتي|أنت|أنتي)\s+(?:غبي|غبيه|غبية|عبيط|عبيطه|عبيطة|حمار|فاشل|فاشله|فاشلة|تافه|تافهه|تافهة)"
+                            r"|\b(?:stupid|idiot|dumb|useless|moron)\b"
+                            # She is asking for the complaint itself: "عايزه اعمل شكوى" got "قوليلي إيه المشكلة".
+                            r"|(?:^|\s)(?:شكوي|شكوه|اشتكي|هشتكي|بلاغ|اشكيكم)"
+                            # The bot got a detail of her order wrong and she is telling it so.
+                            r"|(?:كتبت|كتبتي|حطيت|حطيتي|سجلت|سجلتي|انت\s+كاتب)[^.؟?!\n]{0,25}(?:غلط|مش\s*صح)"
+                            r"|(?:الاسم|العنوان|الرقم|الطلب|السعر|الكمية)[^.؟?!\n]{0,15}(?:غلط|مش\s*صح)", re.I)
+
+
+# The two product classes the owner answers herself: a product the shop does not have, and one whose price is
+# not recorded. The composed reply is the signal - these are the shop's own not-found and no-price sentences.
+_NOT_IN_CATALOGUE = re.compile(r"مش لاقي حاجة في المتجر|مش لاقي المنتج ده في المتجر|مش لاقي المنتج|"
+                               r"مفيش منتج بالاسم ده|مش متاح للبيع|غير متوفر|"
+                               r"couldn.t find|could not find|not in the store|not (?:currently )?for sale", re.I)
+# The price sentence is about a price: a bare "Unspecified" is a variant's empty option value, not a missing
+# price, and matching it turned the stock-refusal line into a handoff.
+_NO_PRICE = re.compile(r"سعر[^.؟!\n]{0,30}مش (?:مؤكد|محدد|متوفر)|(?:السعر|سعره|سعرها)[^.؟!\n]{0,20}غير (?:مؤكد|محدد|متوفر)|"
+                       r"price[^.؟!\n]{0,25}not (?:confirmed|recorded|specified|available)", re.I)
+
+
+# The shop's own sentences for the two product classes, and the signal that the customer is pressing on the same
+# thing again: a second attempt is a real question about it, never a plain "تمام" or a thank-you.
+# The shop's two sentences, and they behave differently: a price that is not recorded is the owner's to confirm,
+# so it hands over at once; a product that is not sold is answered once and only hands over if she presses.
+_NO_PRICE_LINE = "سعر المنتج ده مش متوفر حالياً، وصاحب المحل هو اللي يأكدلك السعر."
+_NOT_SOLD_LINE = "المنتج ده غير متوفر حالياً."
+# Replies that answer nothing: a question back, or the shop saying it does not have the information.
+_UNCLEAR = re.compile(r"تقصد أنهي منتج|مش لاقي|معنديش معلومة|مش متأكد|Which product|couldn.t find", re.I)
+# Substring matching, not word boundaries: Arabic suffixes ("موجودة", "بتاعتها") carry the word and \b does not
+# fire inside them, which is why "طيب موجودة؟" was never read as a second attempt.
+_SECOND_ATTEMPT = re.compile(r"بكام|كام|السعر|سعره|سعرها|موجود|متاح|متوفر|ليه|ازاي|إزاي|تاني|تانى|برضو|برضه|"
+                             r"مش فاهم|مش فاهمة|يعني|price|how much|available|still|again", re.I)
+
+
+def _a_second_attempt(text) -> bool:
+    """A real second attempt at the same thing: a question or a push, never a plain acknowledgement."""
+    said = (text or "").strip()
+    if not said or len(said.split()) > 12:
+        return False
+    return bool(_SECOND_ATTEMPT.search(normalize(said)))
+
+
+def _family_matches(text, catalogue):
+    """The catalogue products whose name shares a real term with what she said.
+
+    "إسورة خرز" fits two bracelets and "الشنطة الكروشيه" two bags: those are a family, and the answer is to name
+    that family with its prices and ask which one - never to describe the unrelated product in view.
+    """
+    try:
+        from .data.search import search_terms
+        said = {term for term in search_terms(text or "") if len(term) >= 3}
+        if not said:
+            return []
+        scored = []
+        for product in catalogue or ():
+            name = str(getattr(product, "name", "") or "")
+            shared = said & {term for term in search_terms(name) if len(term) >= 3}
+            if shared:
+                scored.append((len(shared), product))
+        if not scored:
+            return []
+        # The family is the products that share the most with what she said: "الشنطة الكروشيه" shares two terms with
+        # the bags and only one with the crochet bed sheet, and the bed sheet is not part of that family.
+        best = max(score for score, _ in scored)
+        return [product for score, product in scored if score == best]
+    except Exception:
+        return []
+
+
+def _family_line(products, arabic: bool = True) -> str:
+    """Those products with their prices, then the one question that moves the turn on."""
+    parts = []
+    for product in list(products)[:4]:
+        name = str(getattr(product, "name", "") or "")
+        price = getattr(product, "basePrice", None)
+        if price is not None:
+            parts.append(f"{name} بـ{price} جنيه" if arabic else f"{name} at {price} EGP")
+        else:
+            parts.append(name)
+    lead = "عندنا: " if arabic else "We have: "
+    ask = " تقصد أنهي واحد؟" if arabic else " Which one do you mean?"
+    return lead + " / ".join(parts) + "." + ask
+
+
+# The shape of a message that is asking about a product, used to keep a one-word catalogue name ("محمد") from
+# resolving on a message that merely mentions the word.
+_PRODUCT_QUERY_SHAPE = re.compile(r"بكام|كام|السعر|سعر|عندك|عندكم|منتج|منتجات|متاح|متوفر|عايز|عايزة|اشتري|اطلب|price|how much|available|product", re.I)
+# A stock refusal answers a quantity statement about that line, never a turn that is filling another slot.
+_STOCK_QUANTITY_HINT = re.compile(r"[0-9٠-٩]|قطعة|قطعتين|قطع|كمية|اتنين|واحد|تلات|أربع|خمس|quantity", re.I)
+
+
+def _stock_refusal_fits(message, short) -> bool:
+    """True when the message is a count for that line (or names it), not a name, phone or address being filled."""
+    try:
+        said = normalize(message or "").strip()
+        if not said:
+            return False
+        name = normalize(str(getattr(short.get("product"), "name", "") or ""))
+        if name and name in said:
+            return True
+        if len(said.split()) > 4:
+            return False
+        if re.search(r"[0-9٠-٩]{8,}", said):
+            return False
+        return bool(_STOCK_QUANTITY_HINT.search(said))
+    except Exception:
+        return True
+
+
+# A definition question ("ايه هي المكرمية؟") is not a request for the family list: it asks what the craft is.
+_DEFINITION_Q = re.compile(r"ايه هي|ايه هو|إيه هي|إيه هو|يعني ايه|يعني إيه|بتتعمل ازاي|ازاي بتتعمل|what is|what are", re.I)
+# "في حاجه غيرها" asks for what was not shown yet, and the answer keeps the remainder wording.
+_REMAINDER_Q = re.compile(r"حاجه غيرها|حاجة غيرها|حاجه تانية|حاجة تانية|حاجه تانيه|اي تاني|إيه تاني|ايه تاني|فيه غيرها|في غيرها|حاجه كمان|حاجة كمان", re.I)
+
+_AVAILABILITY_CLAIM = re.compile(r"متاح|متاحة|متوفر|متوفرة|موجودة|available", re.I)
+
+
+def _in_stock(product) -> bool:
+    """True when the catalogue records stock for at least one sellable variant of this product."""
+    variants = list(getattr(product, "variants", ()) or ())
+    if not variants:
+        return False
+    for variant in variants:
+        if getattr(variant, "isActive", True) is False:
+            continue
+        if not getattr(variant, "trackInventory", False):
+            return True
+        if (getattr(variant, "stockQuantity", 0) or 0) > 0:
+            return True
+    return False
+
+
+# The availability guard at the end of execute_conversation has its own local called _in_stock, which made a call
+# to this function raise UnboundLocalError there and the guard never ran: call it through this alias instead.
+_product_in_stock = _in_stock
+
+
+async def _option_value_matches_with_variants(text, products, bounded, scope, token):
+    """(product, variant) pairs whose recorded option value she just named, reading the variants first.
+
+    The catalogue sample a turn works from carries the products without their variants, so "عايزه الاوف وايت" had
+    nothing to attach to and came back as a list of unrelated products. The variants are read for the products in
+    view (at most five) before the value is matched.
+    """
+    said = normalize(text or "")
+    if not said:
+        return []
+    local = _option_value_matches(text, products)
+    if local:
+        return local
+    hits = []
+    for product in list(products or ())[:5]:
+        product_id = getattr(product, "id", None)
+        if product_id is None:
+            continue
+        try:
+            outcome = await bounded.get_product_variants(product_id, 20, 0, scope=scope, context_token=token)
+        except Exception:
+            continue
+        envelope = getattr(outcome, "envelope", None)
+        items = list(getattr(getattr(envelope, "data", None), "items", ()) or ())
+        for variant in items:
+            for value in (getattr(variant, "optionValues", {}) or {}).values():
+                folded = normalize(str(value or ""))
+                if len(folded) >= 3 and folded not in _EMPTY_OPTION_VALUES and folded in said:
+                    hits.append((product, variant))
+                    break
+    return hits
+
+
+def _option_value_matches(text, catalogue):
+    """(product, variant) pairs whose recorded option value she just named, best match first."""
+    said = normalize(text or "")
+    if not said:
+        return []
+    out = []
+    for product in catalogue or ():
+        for variant in (getattr(product, "variants", ()) or ()):
+            for value in (getattr(variant, "optionValues", {}) or {}).values():
+                folded = normalize(str(value or ""))
+                if len(folded) >= 3 and folded not in _EMPTY_OPTION_VALUES and folded in said:
+                    out.append((product, variant))
+                    break
+    return out
+
+
+def _asks_a_price(text) -> bool:
+    return bool(re.search(r"بكام|كام|السعر|سعره|سعرها|price|how much", normalize(text or "")))
 
 
 def _bot_complaint(text) -> bool:
+    # A remark about how the bot answers ("الرد مش متناسق مع اخر رساله دايما صح؟") is a question to the assistant,
+    # not a complaint about the shop: handing it to the owner is an answer nobody asked for.
+    if _BOT_META_REMARK.search(normalize(text or "")):
+        return False
     return bool(_BOT_COMPLAINT.search(normalize(text or "")))
 
 
-_HANDOVER_LINE = "هحوّلك لصاحب المحل، وهو هيرد عليك في أقرب وقت. لو حبيت تكمل معايا في أي وقت أنا موجود."
+_HANDOVER_LINE = "هحوّلك لصاحب المحل، وهو هيرد عليك هنا بنفسه."
+# The promise in every form the model writes it: the shop's own line, and the "معلش، عندنا مشكلة صغيرة" one.
+_ADDRESS_HINT = re.compile(r"شارع|برج|مدخل|الدور|عمارة|شقة|القاهرة|القاهره|الجيزة|الجيزه|عباسية|عباسيه|المعادي|الدقي|مدينة نصر|الهرم|فيصل|شبرا", re.I)
+_ORDER_REQUEST = re.compile(r"اعمل (?:ا|أ)وردر|(?:ا|أ)عمل (?:ا|أ)وردر|اطلب|أطلب|اشتري|أشتري|عايزه أطلب|عايز أطلب", re.I)
+_HANDOVER_PROMISE = re.compile(r"هحوّلك|هحولك|هحوّلك لصاحب المحل|هيشوف رسالتك|هيشوف رسالتك ويرد عليك|"
+                               r"will transfer you|transfer you to the (?:shop|owner)", re.I)
 
 # The shop owner's own words for the two questions that are about the assistant itself. Used verbatim: she wrote
 # them, and the sentence a customer reads about the bot is hers to choose.
@@ -3050,7 +3515,7 @@ def _price_only_answer(turn, body, catalogue):
         elif len(_all_variants) > 1:
             return turn
     price = getattr(variant, "effectivePrice", None) if variant is not None else None
-    label = (" ".join(str(value) for value in (getattr(variant, "optionValues", {}) or {}).values())
+    label = (_variant_label(getattr(variant, "optionValues", {}) or {}, with_keys=False)
              if variant is not None else "")
     if price is None:
         price = getattr(product, "basePrice", None)
@@ -3237,8 +3702,20 @@ def _a_bare_name(text):
         return False
     if not all(re.fullmatch(r"[\u0600-\u06FF]+", word) for word in words):
         return False
-    blocked = _NOT_NAME_WORDS | _NOT_A_NAME_AT_ALL
-    return not any(normalize(word) in blocked for word in words)
+    blocked = _NOT_NAME_WORDS | _NOT_A_NAME_AT_ALL | {
+        "العنوان", "عنوان", "الاسم", "اسم", "الرقم", "رقم", "الكميه", "الكمية", "كميه", "كمية",
+        "المقاس", "مقاس", "الطلب", "طلب", "السعر", "سعر"}
+    if any(normalize(word) in blocked for word in words):
+        return False
+    # A place is not a name: "شارع الهرم الجيزة" and "برج ٣ مدخل ٥" are two plain Arabic words too.
+    if _ADDRESS_STRUCTURE.search(normalize(text or "")) or re.search(
+            r"(?:الجيزه|الجيزة|القاهره|القاهرة|الاسكندريه|الإسكندرية|الدقي|الدقى|المهندسين|فيصل|الهرم|مدينه نصر|مدينة نصر)",
+            normalize(text or "")):
+        return False
+    # A question is never a name: "كام بقى" and "يبقى كام" are two plain Arabic words too, and reading them as a
+    # name answered a total question with "ممكن اسمك بالكامل؟".
+    return not re.search(r"(?:^|\s)(?:كام|بكام|بقى|يبقى|ايه|إيه|فين|امتى|إمتى|هل|ازاي|إزاي|ليه|مين|هو|هي)(?:\s|$)",
+                         normalize(text or ""))
 
 
 def _a_name_statement_that_is_not_a_name(turn, body, draft):
@@ -3308,6 +3785,317 @@ def _contact_data_without_an_order(turn, body, draft, previous_reply=""):
         return turn
     return replace(turn, execution=replace(turn.execution, response=response.model_copy(
         update={"reply": _NO_ORDER_CONTACT_REPLY})))
+
+
+# Building, entrance, floor, street: a message shaped like an address keeps its numbers to itself.
+_ADDRESS_STRUCTURE = re.compile(r"(?:برج|مدخل|شارع|عماره|عمارة|شقه|شقة|الدور|الطابق|بلوك|فيلا|كمبوند|ميدان|طريق|حي)(?:\s|$)")
+# A remark about how the bot answers, not a complaint about the shop: it is answered by the bot, never handed over.
+_BOT_META_REMARK = re.compile(r"(?:صح\s*[؟?]|مش متناسق مع|not consistent with|دايما كده|always like that)", re.I)
+
+
+def _next_checkout_question(updated):
+    missing = tuple(updated.missing_fields() or ())
+    for key in _SLOT_ORDER:
+        if key in missing:
+            return _SLOT_QUESTION[key][0]
+    return None
+
+
+def _reads_as_her_name(text, previous_reply="", catalogue=()):
+    """Whether this message is the customer handing over her name, rather than asking or naming a product.
+
+    A bare phrase is only an answer when the bot has just asked for the name, or when the message introduces
+    itself as one ("اسمي محمد", "أنا سارة"). Everything else that merely looks name-shaped is a question, a
+    request or a product: after an order, "أي تاني" was stored as her name - "أي" - and answered "تمام يا أي،
+    الاسم اتسجل. رقم موبايلك للتواصل؟", and "اوصفلي ساعة اليد" was answered the same way instead of describing
+    the watch she asked about.
+    """
+    if not (text or "").strip():
+        return False
+    if _A_NAME_STATEMENT.search(normalize(text)):
+        return True
+    if not _a_bare_name(text):
+        return False
+    if not _ASKS_FOR_A_NAME.search(previous_reply or ""):
+        return False
+    try:
+        if _named_product_in(text, catalogue or ()) is not None:
+            return False
+    except Exception:
+        pass
+    return True
+
+
+def _a_name_statement_is_her_name(turn, body, draft, cart=None, previous_reply="", catalogue=()):
+    """A name statement fills an empty name slot in any stage, and is never a count or an address.
+
+    "اسمي مش ملابس" was answered "محتاج كام قطعة؟", "محمد عصام محمد" was answered with a size question, and the same
+    words were stored as the shipping address and submitted with the order. When the draft still needs her name, a
+    message that is a name statement or a bare name is her name; one the shop cannot use is asked for again.
+
+    A bare phrase is her name only when the bot has just asked for the name, or when the message introduces itself
+    as one. Anything else that merely looks name-shaped is a question, a request or a product: after an order,
+    "أي تاني" was stored as her name ("أي") and answered "تمام يا أي، الاسم اتسجل. رقم موبايلك للتواصل؟", and
+    "اوصفلي ساعة اليد" was answered the same way instead of describing the watch.
+    """
+    text = (body.message or "").strip()
+    if not text:
+        return turn
+    working = draft
+    if (working is None or not getattr(working, "items", None)) and cart is not None and getattr(cart, "items", None):
+        # A line finished in this conversation but no draft yet: the name still belongs on the order it is for.
+        try:
+            working = _draft_from_cart(cart, [text])
+        except Exception:
+            working = None
+    if working is None or not getattr(working, "items", None) or getattr(working, "customerName", None):
+        return turn
+    try:
+        said = _customer_slots([text], order_open=True)
+    except Exception:
+        said = {}
+    bare = _a_bare_name(text)
+    statement = bool(_A_NAME_STATEMENT.search(normalize(text)))
+    value = said.get("customerName") or (text if _reads_as_her_name(text, previous_reply, catalogue) else None)
+    if not (value or statement):
+        return turn
+    response = getattr(getattr(turn, "execution", None), "response", None)
+    if response is None:
+        return turn
+    updates = {}
+    # A name-shaped message is never the address: when the same words went into the address slot, they come out.
+    if bare and str(getattr(working, "shippingAddress", "") or "").strip() == text:
+        updates["shippingAddress"] = None
+    if not value:
+        kept = OrderManager.modify(working, **updates)
+        return replace(turn, execution=replace(turn.execution, response=response.model_copy(
+            update={"reply": _SLOT_QUESTION["customerName"][0], "orderDraft": kept})))
+    updates["customerName"] = value
+    updated = OrderManager.modify(working, **updates)
+    acknowledgement = f"تمام يا {value.split()[0]}، الاسم اتسجل."
+    question = _next_checkout_question(updated)
+    return replace(turn, execution=replace(turn.execution, response=response.model_copy(
+        update={"reply": (acknowledgement + (" " + question if question else "")), "orderDraft": updated})))
+
+
+def _her_phone_is_taken_in_every_stage(turn, body, draft):
+    """A phone number is a field value in every stage, CONFIRMING included.
+
+    At the summary stage his number was answered with the summary again, revision unchanged, and the draft never
+    took it. The number is recorded and the draft moves to whatever is still missing.
+    """
+    if draft is None or not getattr(draft, "items", None):
+        return turn
+    text = body.message or ""
+    if not text.strip() or re.sub(r"[\d\s+\-()]", "", text):
+        return turn
+    try:
+        phone = _customer_slots([text], order_open=True).get("customerPhone")
+    except Exception:
+        phone = None
+    if not phone:
+        return turn
+    response = getattr(getattr(turn, "execution", None), "response", None)
+    if response is None:
+        return turn
+    already = (str(getattr(draft, "customerPhone", "") or "") == str(phone)
+               or str(getattr(getattr(response, "orderDraft", None), "customerPhone", "") or "") == str(phone))
+    if already:
+        # The number is already on the order: say so and move on instead of repeating the summary at her.
+        advanced = OrderManager.modify(draft)
+        question = _next_checkout_question(advanced)
+        return replace(turn, execution=replace(turn.execution, response=response.model_copy(
+            update={"reply": ("تمام، الرقم متسجل." + (" " + question if question else "")),
+                    "orderDraft": advanced})))
+    updated = OrderManager.modify(draft, customerPhone=phone)
+    question = _next_checkout_question(updated)
+    return replace(turn, execution=replace(turn.execution, response=response.model_copy(
+        update={"reply": ("تمام، الرقم اتسجل." + (" " + question if question else "")), "orderDraft": updated})))
+
+
+def _a_pronoun_describes_the_named_product(turn, body, previous_reply, catalogue):
+    """"تقدر توصفهولي" describes the product the bot just named, even when the turn before it found nothing."""
+    try:
+        if not re.search(r"توصف|اوصف|وصف|عباره عن|عبارة عن|يعني ايه|ايه هو|تفاصيل", normalize(body.message or "")):
+            return turn
+    except Exception:
+        return turn
+    response = getattr(getattr(turn, "execution", None), "response", None)
+    reply = getattr(response, "reply", "") or ""
+    if not re.search(r"تحب أوصفلك أنهي منتج|which product", reply):
+        return turn
+    said = normalize(previous_reply or "")
+    named = [product for product in (catalogue or ())
+             if str(getattr(product, "name", "") or "").strip()
+             and normalize(str(getattr(product, "name", ""))) in said]
+    if len(named) != 1:
+        return turn
+    return replace(turn, execution=replace(turn.execution, response=response.model_copy(
+        update={"reply": _product_answer(named[0], body.message),
+                "selection": SelectionRef(productId=str(getattr(named[0], "id")), variantId=None)})))
+
+
+_COLOUR_WORDS = {"اسود": "اسود", "أسود": "اسود", "ابيض": "ابيض", "أبيض": "ابيض", "احمر": "احمر", "أحمر": "احمر",
+                 "ازرق": "ازرق", "أزرق": "ازرق", "اخضر": "اخضر", "أخضر": "اخضر", "بيج": "بيج", "بني": "بني",
+                 "رمادي": "رمادي", "وردي": "وردي", "ذهبي": "ذهبي", "فضي": "فضي", "اسمر": "بني"}
+_COLOUR_ONLY = re.compile(r"^(?:في|فيه|فيهم|منهم|حاجه|حاجة|واحد|منتج|لونها|لونهم|بلون|لون|عايز|عايزه|عاوز)?\s*"
+                          r"([\u0600-\u06FF]+)\s*[؟?]?$")
+# The words around the colour in "في حاجه منهم لونها اسود": filler, not part of what she is asking.
+_COLOUR_FILLER = {"في", "فيه", "فيهم", "منهم", "حاجه", "حاجة", "واحد", "منتج", "لونها", "لونهم", "بلون", "لون",
+                  "عايز", "عايزه", "عاوز", "بقى", "كمان", "طب", "طيب"}
+
+
+def _a_colour_about_the_list(text):
+    """True for "في حاجه منهم لونها اسود": one colour word and a reference to the listed set, nothing else."""
+    said = normalize(text or "").strip(" ؟?")
+    if not said or not _COLLECTIVE_REFERENCE.search(said):
+        return False
+    words = [word for word in said.split() if word not in _COLOUR_FILLER]
+    return len(words) == 1 and words[0] in _COLOUR_WORDS
+
+
+def _the_last_reply_that_listed_products(history, catalogue):
+    """The most recent assistant reply that listed two or more of the catalogue's products, however far back.
+
+    The list a customer is filtering is the one on her screen, and a turn or two can pass between the list and the
+    colour: reading only the last reply misses the list she is actually pointing at.
+    """
+    rows = [row for row in (getattr(history, "messages", ()) or ())
+            if str(getattr(row, "sender_type", "")).upper() == "AI" and getattr(row, "content", None)]
+    if not rows:
+        return ""
+    rows.sort(key=lambda row: (getattr(row, "timestamp", None) is None, getattr(row, "timestamp", None)))
+    names = [normalize(str(getattr(product, "name", "") or "")).strip() for product in (catalogue or ())]
+    names = [name for name in names if name]
+    for row in reversed(rows):
+        said = normalize(str(row.content))
+        if sum(1 for name in names if name in said) >= 2:
+            return str(row.content)
+    return ""
+
+
+def _a_colour_filters_the_list(turn, body, previous_reply, catalogue, history=None):
+    """A colour after a list of products filters that list; it is not the name of a product.
+
+    "في حاجه منهم لونها اسود" after a list was answered "مش واضح لي تقصد أنهي منتج" - the one thing that is not in
+    doubt is that he means one of the ones just listed. "منهم" points at the set, so the list is the last reply
+    that actually listed products, however many turns back it is, not only the reply just before this one.
+    """
+    said = normalize(body.message or "").strip(" ؟?")
+    if not said:
+        return turn
+    refers_to_the_set = bool(_COLLECTIVE_REFERENCE.search(said))
+    if not _the_previous_reply_offered_a_choice(previous_reply) and not refers_to_the_set:
+        return turn
+    words = [word for word in said.split() if word not in _COLOUR_FILLER]
+    if len(words) != 1 or words[0] not in _COLOUR_WORDS:
+        return turn
+    colour = _COLOUR_WORDS[words[0]]
+    response = getattr(getattr(turn, "execution", None), "response", None)
+    reply = getattr(response, "reply", "") or ""
+    # "منهم" is about the set, so the list answers it whatever the turn composed. A colour word that names no set
+    # only replaces a reply that failed to identify the product: one that already named the product she asked
+    # about is an answer, and the list would be a worse one.
+    if not (refers_to_the_set or _WHICH_PRODUCT_ASK in reply or _LISTING_ASK.search(reply)
+            or "مش لاقي" in reply or "مش قادر أتحقق" in reply):
+        return turn
+    listed = previous_reply if _the_previous_reply_offered_a_choice(previous_reply) \
+        else _the_last_reply_that_listed_products(history, catalogue)
+    if not listed:
+        return turn
+    shown = normalize(listed)
+    matches = []
+    for product in (catalogue or ()):
+        name = str(getattr(product, "name", "") or "")
+        if not name or normalize(name) not in shown:
+            continue
+        prices = []
+        for variant in (getattr(product, "variants", ()) or ()):
+            values = " ".join(str(value) for value in (getattr(variant, "optionValues", {}) or {}).values())
+            if colour in normalize(values) or colour in normalize(name):
+                price = getattr(variant, "effectivePrice", None)
+                if price is not None:
+                    prices.append(Decimal(str(price)))
+        if prices:
+            low, high = min(prices), max(prices)
+            matches.append(f"{name} ({low:.0f} جنيه)" if low == high else f"{name} (من {low:.0f} جنيه لـ{high:.0f} جنيه)")
+    if not matches:
+        return turn
+    return replace(turn, execution=replace(turn.execution, response=response.model_copy(
+        update={"reply": " / ".join(matches)})))
+
+
+# Her own words for what macramé is, approved by her on 29 Dec. Used verbatim, and never reworded.
+_MACRAME_DEFINITION = "المكرمية حرفة الحبال المعقودة بالإيد، وبنعمل بيها مفارش ومعلقات وشنط."
+_ASKS_WHAT_MACRAME_IS = re.compile(r"(?:ايه|إيه|يعني\s*ايه|يعنى\s*ايه|عباره\s*عن|عبارة\s*عن)[^.؟?]{0,20}مكرمي")
+
+
+def _macrame_is_explained_before_its_products(turn, body):
+    """A question about what macramé is gets her sentence, then the products the reply already lists."""
+    try:
+        if not _ASKS_WHAT_MACRAME_IS.search(normalize(body.message or "")):
+            return turn
+    except Exception:
+        return turn
+    response = getattr(getattr(turn, "execution", None), "response", None)
+    reply = getattr(response, "reply", "") or ""
+    if not reply.strip() or _MACRAME_DEFINITION in reply:
+        return turn
+    return replace(turn, execution=replace(turn.execution, response=response.model_copy(
+        update={"reply": _MACRAME_DEFINITION + "\n" + reply})))
+
+
+def _a_greeting_is_only_a_greeting(turn, body):
+    """A greeting is answered as a greeting, never with a question about a product."""
+    try:
+        said_greeting = normalize(body.message or "")
+        if not _GREETING_ONLY.search(said_greeting):
+            return turn
+        # Only a greeting on its own: "السلام عليكم عندكم إسور؟" is a question that opens with a greeting, and the
+        # greeting must not swallow the answer to it.
+        leftover = re.sub(r"(?:السلام عليكم|سلام عليكم|سلام|اهلا|أهلا|هاي|هلا|مرحبا|صباح الخير|مساء الخير|ازيك|إزيك)",
+                          " ", said_greeting).strip(" ،,.!؟?")
+        if leftover:
+            return turn
+    except Exception:
+        return turn
+    response = getattr(getattr(turn, "execution", None), "response", None)
+    reply = getattr(response, "reply", "") or ""
+    if not re.search(r"تحب نكمل على|تحب أنهي|كام قطعة|which product|How many", reply):
+        return turn
+    return replace(turn, execution=replace(turn.execution, response=response.model_copy(
+        update={"reply": "أهلاً بيك! أقدر أساعدك إزاي؟"})))
+
+
+def _a_refusal_is_acknowledged(turn, body):
+    """A refusal is answered, not searched: "لا مش عليز" went to the catalogue and came back not-found."""
+    try:
+        if not re.search(r"(?:^|\s)(?:لا|لأ|لاء)\s+(?:مش|مش)\s*(?:عايز|عاوز|عايزه|عاوزه|عليز|عليز)(?:\s|$)",
+                         normalize(body.message or "")):
+            return turn
+    except Exception:
+        return turn
+    response = getattr(getattr(turn, "execution", None), "response", None)
+    reply = getattr(response, "reply", "") or ""
+    if not re.search(r"مش لاقي|تقصد أنهي منتج|Which product", reply):
+        return turn
+    return replace(turn, execution=replace(turn.execution, response=response.model_copy(
+        update={"reply": "تمام، تحت أمرك. لو حبيت تسأل عن حاجة أو تبدأ طلب أنا موجود."})))
+
+
+def _a_meta_remark_is_not_a_complaint(turn, body):
+    """A remark about how the bot answers is answered by the bot, never handed to the shop owner."""
+    try:
+        if not _BOT_META_REMARK.search(normalize(body.message or "")):
+            return turn
+    except Exception:
+        return turn
+    response = getattr(getattr(turn, "execution", None), "response", None)
+    reply = getattr(response, "reply", "") or ""
+    # A remark about the bot's own replies is answered by the bot: never the handover, and never a product search
+    # ("الرد مش متناسق مع اخر رساله دايما صح؟" came back as "مش لاقي حاجة في المتجر تطابق كلامك").
+    return replace(turn, execution=replace(turn.execution, response=response.model_copy(
+        update={"reply": _BOT_CAPABILITY_LINE, "orderCandidate": None})))
 
 
 def _the_reply_is_in_her_language(turn, body, customer_texts, draft, carried_product=None, carried_variant=None):
@@ -3666,6 +4454,10 @@ def _no_invented_name(turn, body, customer_texts):
                                           if _reply_language(body.message) == "ar"
                                           else " I'll ask the shop owner about this and come back to you.")).strip()
     given = re.search(r"(?:اسمي|اسمى|انا اسمي|أنا اسمي|my name is)\s+([\u0600-\u06FF\w]+)", said)
+    # Only a word that can be a name: "اسمي مش ملابس" says what the name is not, and the name question the
+    # reply already asked is the answer to it.
+    if given and normalize(given.group(1)) in (_NOT_NAME_WORDS | _NOT_A_NAME_AT_ALL | _NAME_STOPWORDS | _NEVER_A_NAME):
+        given = None
     if given and _FULL_NAME_ASK.search(new_reply):
         new_reply = _FULL_NAME_ASK.sub("", new_reply)
         new_reply = re.sub(r"\s{2,}", " ", new_reply).strip(" ،,")
@@ -4683,13 +5475,23 @@ async def execute_conversation(body,token,data,interpreter,responder,settings):
     _quantity_pronoun = (explicit_quantity(body.message) is not None
                          and bool(re.search(r"(?<!\w)(?:منها|منه|منهم|منه|it|them)(?!\w)", normalize(body.message))))
     _said_count = explicit_quantity(body.message)
+    if _said_count is not None and _ADDRESS_STRUCTURE.search(normalize(body.message)) and re.search(r"\d", body.message or ""):
+        # "برج ٣ مدخل ٥ الدول ال٣" is an address, not three pieces: the number in a building, an entrance or a
+        # floor is part of where he lives, and reading it as a count turned a 500.00 order into 1500.00.
+        _said_count = None
     if _said_count is None and _only_a_count(body.message, _option_words(carried_product)):
         # "قطعة" is one piece and "قطعتين" is two: a quantity word answers the count question exactly like a
         # digit, and reading it as a product or a name is what kept the colour/count loop going forever.
         _said_count = _bare_quantity(body.message)
     # A number that is one of the declared options is an option answer, never a count - whichever way it was
     # read. "تمام 18" picks size 18; it does not order eighteen bracelets.
-    if _said_count is not None and _matches_declared_option(body.message, carried_product):
+    # The products in view, not only the one the request carried: on a turn with no lastSelection the carry is
+    # null, and the check then saw nothing at all - "18" was consumed as eighteen pieces on a bracelet sized 16
+    # and 18, and the evidence handed to the composer said she had asked for a count she never gave.
+    _option_products_now = [product for product in (
+        ([carried_product] if carried_product is not None else [])
+        + [cart.products[key] for key in list(getattr(cart, "products", {}) or {})]) if product is not None]
+    if _said_count is not None and _number_is_a_declared_option(body.message, _option_products_now):
         _said_count = None
         _quantity_pronoun = False
     if carried_variant is not None and carried_product is not None \
@@ -4834,6 +5636,25 @@ async def execute_conversation(body,token,data,interpreter,responder,settings):
         except Exception as error:
             _log_failure('list_request', error)
     _customer_named = _named_product_in(body.message, _catalogue_now)
+    # The product she names on this turn beats the product that is merely in view: "اوصفلي إسورة خرز" described the
+    # plant hanger, and "الشنطة الكروشيه في منها الوان ؟" listed the plant hanger's colours, because the carry was
+    # still the product from the turn before. Her words decide the subject; the guards below still veto.
+    if (_customer_named is not None and carried_product is not None
+            and str(getattr(_customer_named, "id", "")) != str(getattr(carried_product, "id", ""))):
+        carried_product = _customer_named
+    elif _customer_named is None and carried_product is not None:
+        # Her words name more than one product ("إسورة خرز" fits two bracelets, "الشنطة الكروشيه" two bags): the
+        # product in view is not the answer to that, and describing it answers a question she did not ask. The
+        # turn asks which one instead, which is what the ambiguity means.
+        try:
+            from .data.search import search_terms as _terms
+            _said_terms = {term for term in _terms(body.message or "") if len(term) >= 3}
+            _hits = [product for product in _catalogue_now
+                     if _said_terms & {term for term in _terms(str(getattr(product, "name", "") or "")) if len(term) >= 3}]
+            if len(_hits) >= 2:
+                carried_product = None
+        except Exception:
+            pass
     if _customer_named is None and product_anchors(body.message) and _has_product_noun(body.message):
         # A noun inside a sentence ("حلو المفرش ده") is still her naming a product. The turn itself retrieved
         # nothing, so the catalogue is read once and the same resolver is used on it.
@@ -4853,6 +5674,19 @@ async def execute_conversation(body,token,data,interpreter,responder,settings):
             _customer_named = _named_product_in(str(getattr(_row, "content", "") or ""), _catalogue_now)
             if _customer_named is not None:
                 break
+    if _customer_named is None and carried_product is None and _ORDER_REQUEST.search(body.message or ""):
+        # "تمام اعمل أوردر" after a price line names nothing, and the product the bot just showed is still what
+        # she is ordering: the carry is rebuilt from the last AI reply when exactly one product is named in it.
+        for _row in reversed(getattr(locals().get("prepared"), "messages", ()) or ()):
+            if str(getattr(_row, "sender_type", "")).upper() != "AI":
+                continue
+            _row_text = normalize(str(getattr(_row, "content", "") or ""))
+            _row_hits = [product for product in (_catalogue_now or ())
+                         if normalize(str(getattr(product, "name", "") or ""))
+                         and normalize(str(getattr(product, "name", "") or "")) in _row_text]
+            if len(_row_hits) == 1:
+                carried_product = _row_hits[0]
+            break
     # The product in view is the one she named, never the carry: a carry that is not it is a list anchor or a
     # stale selection, and the pin must not fire on it. Both sources are ORed - the earlier version assigned this
     # twice and the second assignment threw the scan away, which is why the resolver changed nothing on 6 and 7.
@@ -5030,7 +5864,9 @@ async def execute_conversation(body,token,data,interpreter,responder,settings):
     _asks_description = re.search(r"توصف|اوصف|وصف|عباره عن|عبارة عن|اشرح|اشرحي|يعني ايه|ايه هو|تفاصيل",
                                   normalize(body.message))
     if _asks_description and not _list_answer:
-        _describe = carried_product
+        # The product she names is the one to describe: after a list, "اوصفلي ساعة اليد" described the earrings
+        # at the top of the list instead of the watch she asked about.
+        _describe = _customer_named if _customer_named is not None else carried_product
         if _describe is None:
             _plan_p = tuple(getattr(getattr(turn.execution, "plan", None), "products", ()) or ())
             _cands = list(getattr(getattr(turn.execution, "retrieval", None), "candidates", ()) or ())
@@ -5140,7 +5976,10 @@ async def execute_conversation(body,token,data,interpreter,responder,settings):
         _response_now = turn.execution.response
         _reply_now = _response_now.reply or ""
         _selection_now = getattr(_response_now, "selection", None)
+        _names_the_option = (_chosen is None or all(
+            normalize(str(value)) in normalize(_reply_now) for value in _chosen.optionValues.values()))
         _lost = (not getattr(_selection_now, "variantId", None)
+                 or not _names_the_option
                  or any(phrase in _reply_now for phrase in ("مش لاقي", "تحب أنهي", "مفيش منتج")))
         if _chosen is not None and _lost:
             _values = [str(value) for value in _chosen.optionValues.values()]
@@ -5366,7 +6205,7 @@ async def execute_conversation(body,token,data,interpreter,responder,settings):
         if _insulted(_said_now) and _current and _current.strip() != _calm_reply("ar").strip():
             turn = replace(turn, execution=replace(turn.execution, response=turn.response.model_copy(
                 update={"reply": _calm_reply("ar"), "requiresReview": True, "selection": None,
-                        "orderCandidate": None})))
+                        "orderCandidate": None, "handoffReason": "CUSTOMER_COMPLAINT"})))
     except Exception as error:
         _log_failure('calm_reply', error)
     # A message that opens with a greeting and then asks something is answered in kind: the greeting is not a
@@ -6643,6 +7482,14 @@ async def execute_conversation(body,token,data,interpreter,responder,settings):
                 update={"reply": _template(_greet_language, _greet_key), "orderCandidate": None})))
     except Exception as error:
         _log_failure('greeting_only', error)
+    # A phone number is a field value, and the sentence that says so has to be the reply the customer reads. That
+    # turn is composed by the model from the draft, and on a partial history the checkout composition bails before
+    # anything in it can answer - so the acknowledgement is written here, at the end of the request path, from the
+    # draft the turn ended up holding, where nothing later can stand in for it.
+    try:
+        turn = _a_phone_number_is_acknowledged(turn, body, bounded)
+    except Exception as error:
+        _log_failure('phone_acknowledged', error)
     # One INFO line per live turn, on the path her traffic takes: where the sentence came from, which provider
     # wrote it, whether the guard sent a rewrite back to the template, and the product left active afterwards.
     try:
@@ -6736,6 +7583,48 @@ async def execute_conversation(body,token,data,interpreter,responder,settings):
     except Exception as error:
         _log_failure('collective_question_needs_product', error)
     try:
+        turn = _a_name_statement_is_her_name(turn, body, locals().get("active"), cart, _prev_reply,
+                                              _catalogue_now)
+    except Exception as error:
+        _log_failure('name_statement_is_her_name', error)
+    try:
+        turn = _her_phone_is_taken_in_every_stage(turn, body, locals().get("active"))
+    except Exception as error:
+        _log_failure('phone_in_every_stage', error)
+    try:
+        turn = _a_pronoun_describes_the_named_product(turn, body, _prev_reply, _catalogue_now)
+    except Exception as error:
+        _log_failure('pronoun_describes_named', error)
+    try:
+        turn = _macrame_is_explained_before_its_products(turn, body)
+    except Exception as error:
+        _log_failure('macrame_definition', error)
+    # A colour after a list filters the last list, and that list may name products this turn's retrieval never
+    # saw (a colour turn names no product). The store page is read only for that shape of message.
+    _colour_catalogue = list(_catalogue_now)
+    try:
+        if _a_colour_about_the_list(body.message) and not _colour_catalogue:
+            _colour_items, _colour_pages = await _read_catalogue(bounded, scope, token)
+            _colour_catalogue = list(_list_source(_colour_items) or ())
+    except Exception as error:
+        _log_failure('colour_catalogue', error)
+    try:
+        turn = _a_colour_filters_the_list(turn, body, _prev_reply, _colour_catalogue, locals().get("prepared"))
+    except Exception as error:
+        _log_failure('colour_filters_list', error)
+    try:
+        turn = _a_greeting_is_only_a_greeting(turn, body)
+    except Exception as error:
+        _log_failure('greeting_only', error)
+    try:
+        turn = _a_refusal_is_acknowledged(turn, body)
+    except Exception as error:
+        _log_failure('refusal_acknowledged', error)
+    try:
+        turn = _a_meta_remark_is_not_a_complaint(turn, body)
+    except Exception as error:
+        _log_failure('meta_remark_not_complaint', error)
+    try:
         turn = _a_name_statement_that_is_not_a_name(turn, body, locals().get("active"))
     except Exception as error:
         _log_failure('name_statement_not_a_name', error)
@@ -6787,9 +7676,12 @@ async def execute_conversation(body,token,data,interpreter,responder,settings):
         # the shop has. The sentence itself is the evidence that nothing matched.
         _said_now_reply = str(getattr(getattr(turn, "execution", None), "response", None).reply or "")
         _no_match_said = any(phrase in _said_now_reply for phrase in ("مش لاقي حاجة في المتجر", "مش لاقي المنتج"))
+        # A one-word or two-word request that matched nothing is the same question as "عندكم ...؟": "ملابس" on its
+        # own was answered "مش لاقي حاجة في المتجر" while "عندكم ملابس؟" got the departments.
+        _short_no_match = (_no_match_said and len(normalize(body.message or "").split()) == 1)
         if ((_no_match_suggest or _no_match_said)
-                and re.search(r"عندكم|عندكو|هل\s*عندكم|do you (?:have|sell|stock)",
-                              normalize(body.message or ""))):
+                and (re.search(r"عندكم|عندكو|هل\s*عندكم|do you (?:have|sell|stock)", normalize(body.message or ""))
+                     or _short_no_match)):
             _departments = []
             try:
                 _items_now, _catalogue_now = await _read_catalogue(bounded, scope, token)
@@ -6812,8 +7704,131 @@ async def execute_conversation(body,token,data,interpreter,responder,settings):
     # قطعة؟" appended after it by the count-question stage, which undoes a handoff in the same breath.
     try:
         if _bot_complaint(body.message):
+            # A real handoff: the Backend switches the AI off for this conversation and tells the owner once.
+            # The review marker kept the bot answering the customer it had just promised to hand over.
             turn = replace(turn, execution=replace(turn.execution, response=turn.response.model_copy(
-                update={"reply": _HANDOVER_LINE, "orderCandidate": None})))
+                update={"reply": _HANDOVER_LINE, "orderCandidate": None,
+                        "handoffReason": "CUSTOMER_COMPLAINT"})))
+        else:
+            # A product the shop does not have, or one whose price is not recorded, gets one honest sentence -
+            # never a raw "Unspecified" price, a product list or a quantity question. The shop's rule: answer it
+            # once, and hand it to the owner only when the customer presses on the same thing again.
+            _reply_now = getattr(getattr(getattr(turn, "execution", None), "response", None), "reply", "") or ""
+            _pressed = _a_second_attempt(body.message or "")
+            _last_ai = ""
+            # The previous AI reply is what says she is pressing on the not-sold or no-price sentence, and a turn
+            # that did not need the history had none loaded: load it here rather than guess.
+            _history_now = locals().get("prepared")
+            if _history_now is None:
+                try:
+                    _history_now = await HistoryService(bounded, CONVERSATION_HISTORY_LIMITS).prepare_authorized(
+                        body.messageId, scope=scope, context_token=token)
+                except Exception:
+                    _history_now = None
+            try:
+                for _row in reversed(getattr(_history_now, "messages", ()) or ()):
+                    if str(getattr(_row, "sender_type", "")).upper() == "AI":
+                        _last_ai = str(getattr(_row, "content", "") or "")
+                        break
+            except Exception:
+                _last_ai = ""
+            _reason = None
+            # The positive rule for this whole block: the not-sold sentence, the no-price sentence and the press
+            # handoff exist only on a turn that resolved to a specific product. Gating one of them off while the
+            # other still read the model's own "غير متوفر" line handed five chats to the owner (Mohamed's 34, 36,
+            # 42, 52, 61), so both sides read the same resolution and everything else takes the normal path.
+            try:
+                # The message's own resolution only: _customer_named can carry a product over from an earlier
+                # turn, and using that kept "المنتج ده غير متوفر حالياً." on turns that name nothing.
+                _resolved_in_message = _named_product_in(body.message or "",
+                                                         locals().get("_catalogue_now") or ())
+            except Exception:
+                _resolved_in_message = None
+            try:
+                _resolved_product = (locals().get("_customer_named")
+                                     or locals().get("carried_product")
+                                     or _named_product_in(body.message or "", locals().get("_catalogue_now") or ()))
+            except Exception:
+                _resolved_product = locals().get("_customer_named") or locals().get("carried_product")
+            if _NO_PRICE.search(_reply_now):
+                # Straight to the owner, first message, no repeat: the price is his to confirm.
+                _reason = "PRODUCT_WITHOUT_PRICE"
+                turn = replace(turn, execution=replace(turn.execution, response=turn.response.model_copy(
+                    update={"reply": _NO_PRICE_LINE, "orderCandidate": None, "selection": None})))
+            elif _NOT_IN_CATALOGUE.search(_reply_now) and _resolved_product is not None:
+                try:
+                    # No local import here: a name imported inside the function becomes local to the whole
+                    # function and broke every other layer1_intent() call in it (UnboundLocalError).
+                    _skip = layer1_intent(body.message or "") in {Intent.GREETING, Intent.THANKYOU,
+                                                                 Intent.SMALL_TALK, Intent.CLOSING}
+                except Exception:
+                    _skip = False
+                if not _skip and _NOT_IN_CATALOGUE.search(_last_ai) and _pressed:
+                    _reason = "PRODUCT_NOT_AVAILABLE"
+                elif not _skip:
+                    turn = replace(turn, execution=replace(turn.execution, response=turn.response.model_copy(
+                        update={"reply": _NOT_SOLD_LINE, "orderCandidate": None, "selection": None})))
+            elif (_UNCLEAR.search(_reply_now) or "أنهي" in _reply_now
+                                   or _reply_now.count("جنيه") >= 2):
+                # A product the shop has but is not selling is invisible to retrieval (it filters inactive rows out),
+                # so the turn comes back as a list or a "which product". One extra read of the inactive rows answers
+                # it in her sentence, with no handoff until she presses.
+                try:
+                    _inactive_items, _inactive_status = await _read_catalogue(
+                        locals().get("bounded"), locals().get("scope"), locals().get("token"), include_inactive=True)
+                    _inactive = _named_product_in(body.message or "", _inactive_items)
+                except Exception:
+                    _inactive = None
+                if _inactive is not None and (getattr(_inactive, "isActive", True) is False
+                                              or getattr(_inactive, "isSellable", True) is False):
+                    turn = replace(turn, execution=replace(turn.execution, response=turn.response.model_copy(
+                        update={"reply": _NOT_SOLD_LINE, "orderCandidate": None, "selection": None})))
+            # Pressing on the shop's own not-sold / no-price sentence hands the chat to the owner: that sentence in
+            # the last AI turn is a resolution of its own, even when this message names nothing. A model sentence
+            # that merely says "غير متوفر" is not enough - that is what handed five chats over on v136.
+            _pressed_on_shop_sentence = (_NOT_SOLD_LINE in _last_ai) or (_NO_PRICE_LINE in _last_ai)
+            if not _reason and _pressed and (_resolved_product is not None or _pressed_on_shop_sentence) and (
+                    _UNCLEAR.search(_reply_now) or "أنهي" in _reply_now or _reply_now.count("جنيه") >= 2) and (
+                    _NO_PRICE.search(_last_ai) or _NOT_IN_CATALOGUE.search(_last_ai)):
+                # The customer came back to the same thing and this turn has no answer either ("طيب موجود؟" after
+                # the not-sold line was answered "تقصد أنهي منتج؟"): that is the press the shop asked to hand over.
+                _reason = "PRODUCT_WITHOUT_PRICE" if _NO_PRICE.search(_last_ai) else "PRODUCT_NOT_AVAILABLE"
+            if _reason:
+                # The price sentence already carries the handover ("وصاحب المحل هو اللي يأكدلك السعر"): one sentence
+                # that says both, then the AI goes silent.
+                _final_line = _NO_PRICE_LINE if _reason == "PRODUCT_WITHOUT_PRICE" else _HANDOVER_LINE
+                turn = replace(turn, execution=replace(turn.execution, response=turn.response.model_copy(
+                    update={"reply": _final_line, "orderCandidate": None, "selection": None,
+                            "requiresReview": True, "handoffReason": _reason})))
+            if not _reason and not locals().get("_resolved_in_message"):
+                # Nothing in the message itself named a product, so the shop's not-available sentence is not an
+                # answer to anything. The model writes it by itself ("تمام كده بدأت تفهمني", "عندكم ملابس ؟", an
+                # address), so the sentence is replaced with a normal reply for what the message actually is.
+                # "Resolved" here is the message's own resolution, not the product still in view from an earlier
+                # turn: carried_product is set on almost every turn and would keep the sentence everywhere.
+                _said_now = getattr(getattr(getattr(turn, "execution", None), "response", None), "reply", "") or ""
+                if _NOT_SOLD_LINE in _said_now or _NO_PRICE_LINE in _said_now or _NOT_IN_CATALOGUE.search(_said_now):
+                    # A product the shop has but is not selling is not in the active read: "بكام محمد؟" names one,
+                    # and that turn keeps the shop's sentence.
+                    try:
+                        _inactive_items_now, _ = await _read_catalogue(
+                            bounded, scope, token, include_inactive=True)
+                        _names_inactive = _named_product_in(body.message or "", _inactive_items_now)
+                    except Exception:
+                        _names_inactive = None
+                    if _names_inactive is not None:
+                        _names_inactive = None
+                    else:
+                        _said_body = normalize(body.message or "")
+                        if re.search(r"شارع|برج|مدخل|الدور|عمارة|القاهرة|الجيزة|عباسية|المعادي|مدينة نصر|عنوان", _said_body):
+                            _fallback_line = "العنوان مش مسجل عندي. تحب أوصلك بصاحب المحل يديك العنوان بالظبط؟"
+                        elif re.search(r"[0-9٠-٩]{8,}", _said_body):
+                            _fallback_line = ("تمام. مفيش طلب مفتوح عندي أسجل عليه البيانات دي. "
+                                              "تحب نبدأ طلب وأسجلها؟")
+                        else:
+                            _fallback_line = "تحب أوريك المنتجات المتاحة عندنا والأسعار؟"
+                        turn = replace(turn, execution=replace(turn.execution, response=turn.response.model_copy(
+                            update={"reply": _fallback_line, "orderCandidate": None, "selection": None})))
     except Exception as error:
         _log_failure('bot_complaint', error)
     # An accepted one-piece confirmation is composed LAST, after the cart's own confirm branch and every stage that
@@ -6845,4 +7860,230 @@ async def execute_conversation(body,token,data,interpreter,responder,settings):
                         "requiresReview": False})))
     except Exception as error:
         _log_failure('bot_identity', error)
+    # A family, not one product: name that family with its prices and ask which one. This runs before the
+    # complaint guard and after every product stage, so the unrelated product in view cannot answer it.
+    try:
+        _family = _family_matches(body.message, _catalogue_now)
+        _reply_final = getattr(getattr(getattr(turn, "execution", None), "response", None), "reply", "") or ""
+        # The reply BEFORE this turn is what she is asking the prices of: the history is loaded when the turn
+        # has not needed it (the same reason the press-handoff needs it).
+        _prev_text = ""
+        _history_for_price = locals().get("prepared")
+        if _history_for_price is None:
+            try:
+                _history_for_price = await HistoryService(bounded, CONVERSATION_HISTORY_LIMITS).prepare_authorized(
+                    body.messageId, scope=scope, context_token=token)
+            except Exception:
+                _history_for_price = None
+        try:
+            for _row in reversed(getattr(_history_for_price, "messages", ()) or ()):
+                if str(getattr(_row, "sender_type", "")).upper() == "AI":
+                    _prev_text = str(getattr(_row, "content", "") or "")
+                    break
+        except Exception:
+            _prev_text = ""
+        _prev_named = [product for product in (_catalogue_now or ())
+                       if normalize(str(getattr(product, "name", "") or "")) and
+                       normalize(str(getattr(product, "name", "") or "")) in normalize(_prev_text)]
+        try:
+            _dbg = await _option_value_matches_with_variants(
+                body.message, (_prev_named or _catalogue_now), bounded, scope, token)
+            logger.info("OPTION-PROBE said=%r prev_named=%d catalogue=%d hits=%d names=%r",
+                        (body.message or "")[:30], len(_prev_named), len(_catalogue_now or ()), len(_dbg),
+                        [str(getattr(p, "name", ""))[:20] for p, _ in _dbg])
+        except Exception as _e:
+            logger.info("OPTION-PROBE failed %s", type(_e).__name__)
+        if len(_family) >= 2 and not _list_answer and not _DEFINITION_Q.search(body.message or ""):
+            turn = replace(turn, execution=replace(turn.execution, response=turn.response.model_copy(
+                update={"reply": _family_line(_family), "orderCandidate": None, "selection": None})))
+        elif _dbg:
+            # She named an option value ("عايزه الاوف وايت") without naming the product: it attaches to the
+            # products that actually have that value, one of them if only one does, the family if several do.
+            _options = _dbg
+            logger.info("OPTION-BRANCH fired hits=%d", len(_options))
+            if len(_options) == 1:
+                _product, _variant = _options[0]
+                _price = getattr(_variant, "unitPrice", None) or getattr(_variant, "effectivePrice", None)
+                # Not _variant_label here: this function has its own local of that name further up, and calling
+                # it from here raised UnboundLocalError and swallowed the whole branch.
+                _label = _option_label_for(getattr(_variant, "optionValues", {}) or {}, with_keys=False)
+                turn = replace(turn, execution=replace(turn.execution, response=turn.response.model_copy(
+                    update={"reply": (f"تمام، {getattr(_product, 'name', '')} ({_label})"
+                                      + (f" بـ{_price} جنيه" if _price is not None else "") + ". محتاج كام قطعة؟"),
+                            "orderCandidate": None,
+                            "selection": SelectionRef(productId=str(getattr(_product, "id", "")),
+                                                      variantId=str(getattr(_variant, "id", "")))})))
+            else:
+                turn = replace(turn, execution=replace(turn.execution, response=turn.response.model_copy(
+                    update={"reply": _family_line([product for product, _ in _options]),
+                            "orderCandidate": None, "selection": None})))
+        elif _REMAINDER_Q.search(body.message or "") and _prev_text:
+            # "في حاجه غيرها" asks for what has not been shown yet: the remainder, not the whole catalogue again.
+            _shown = normalize(_prev_text)
+            _rest = [product for product in (_catalogue_now or ())
+                     if getattr(product, "isActive", True) is not False
+                     and normalize(str(getattr(product, "name", "") or ""))
+                     and normalize(str(getattr(product, "name", "") or "")) not in _shown]
+            if _rest:
+                _rest_lines = []
+                for _product in _rest[:6]:
+                    _price = getattr(_product, "basePrice", None)
+                    _rest_lines.append(str(getattr(_product, "name", "") or "")
+                                       + (f" بـ{_price} جنيه" if _price is not None else ""))
+                turn = replace(turn, execution=replace(turn.execution, response=turn.response.model_copy(
+                    update={"reply": "دي الباقي عندنا: " + " / ".join(_rest_lines) + ".", "orderCandidate": None,
+                            "selection": None})))
+        elif _asks_a_price(body.message) and re.search(r"ممكن اسمك|your name", _reply_final or ""):
+            # A price question never opens an order: what she asked for is the price, so the answer is the price
+            # of what is in view and the question that follows it, not a name request.
+            _line = ""
+            _target = (_prev_named or [_customer_named] or [carried_product])
+            _target = [product for product in _target if product is not None]
+            if _target:
+                _product = _target[0]
+                _price = getattr(_product, "basePrice", None)
+                _line = (f"{getattr(_product, 'name', '')}" + (f" بـ{_price} جنيه." if _price is not None else "."))
+            turn = replace(turn, execution=replace(turn.execution, response=turn.response.model_copy(
+                update={"reply": (_line + " تحب تشوف حاجة تانية؟") if _line else "الأسعار عندي للمنتجات اللي عرضتها.",
+                        "orderCandidate": None, "orderDraft": None, "selection": None})))
+        elif _asks_a_price(body.message) and len(_prev_named) >= 2:
+            # "كل واحده منهم بكام" asks the prices of what was just shown: list them, never open an order.
+            _lines = []
+            for _product in _prev_named[:5]:
+                _price = getattr(_product, "basePrice", None)
+                _lines.append(f"{getattr(_product, 'name', '')}" + (f" بـ{_price} جنيه" if _price is not None else ""))
+            turn = replace(turn, execution=replace(turn.execution, response=turn.response.model_copy(
+                update={"reply": "الأسعار: " + " / ".join(_lines) + ".", "orderCandidate": None,
+                        "selection": None})))
+    except Exception as error:
+        _log_failure('family_or_price_list', error)
+    # A sentence that claims something is available must be backed by the catalogue: the model wrote "أيوه يا قمر،
+    # متاحة وهانأكدلك التفاصيل حالا" about a product with no stock on record.
+    try:
+        _reply_now_avail = getattr(getattr(getattr(turn, "execution", None), "response", None), "reply", "") or ""
+        _claimed = _customer_named or carried_product
+        if _AVAILABILITY_CLAIM.search(_reply_now_avail) and _claimed is not None and not _product_in_stock(_claimed):
+            turn = replace(turn, execution=replace(turn.execution, response=turn.response.model_copy(
+                update={"reply": _NOT_SOLD_LINE, "orderCandidate": None, "selection": None})))
+    except Exception as error:
+        _log_failure('availability_claim', error)
+    # A raw catalogue fragment is not customer language: one turn went out as a quoted name with an empty bracket
+    # and "المخزون غير متتبع والتوافر غير مؤكد". The customer gets the shop's own list instead.
+    try:
+        _raw_now = getattr(getattr(getattr(turn, "execution", None), "response", None), "reply", "") or ""
+        if "[]" in _raw_now or "المخزون غير متتبع" in _raw_now:
+            _clean_lines = []
+            for _product in list(_catalogue_now or ())[:6]:
+                if getattr(_product, "isActive", True) is False:
+                    continue
+                _price = getattr(_product, "basePrice", None)
+                _clean_lines.append(str(getattr(_product, "name", "") or "")
+                                    + (f" بـ{_price} جنيه" if _price is not None else ""))
+            if _clean_lines:
+                turn = replace(turn, execution=replace(turn.execution, response=turn.response.model_copy(
+                    update={"reply": "المتاح عندنا دلوقتي: " + " / ".join(_clean_lines) + "."})))
+    except Exception as error:
+        _log_failure('raw_catalogue_fragment', error)
+    # A handover promise is only allowed when a handoff actually happens. The model writes the shop's handover
+    # sentence by itself on some runs (Mohamed's name, and "ساعة يد رجال"), and handoffReason stays null, so the
+    # customer is told she is being transferred and nothing follows.
+    try:
+        _promise_now = getattr(getattr(getattr(turn, "execution", None), "response", None), "reply", "") or ""
+        _promise_reason = getattr(getattr(getattr(turn, "execution", None), "response", None), "handoffReason", None)
+        if _HANDOVER_PROMISE.search(_promise_now) and not _promise_reason:
+            # No _bot_complaint check here: a real complaint already carries handoffReason, so this branch is by
+            # definition a promise nothing will keep - and "انت كتبت العنوان بتاعي" is exactly that case.
+            if True:
+                _promise_product = _named_product_in(body.message or "", _catalogue_now or ())
+                _promise_body = normalize(body.message or "")
+                if _promise_product is not None:
+                    _pprice = getattr(_promise_product, "basePrice", None)
+                    _promise_line = (str(getattr(_promise_product, "name", "") or "")
+                                     + (f" بـ{_pprice} جنيه." if _pprice is not None else ".")
+                                     + " تحب تعرف تفاصيل أكتر عنه؟")
+                elif re.search(r"شارع|برج|مدخل|الدور|عمارة|القاهرة|الجيزة|عباسية|عنوان", _promise_body):
+                    _promise_line = "العنوان مش مسجل عندي. تحب أوصلك بصاحب المحل يديك العنوان بالظبط؟"
+                elif re.search(r"[0-9٠-٩]{8,}", _promise_body):
+                    _promise_line = ("تمام. مفيش طلب مفتوح عندي أسجل عليه البيانات دي. "
+                                     "تحب نبدأ طلب وأسجلها؟")
+                else:
+                    _promise_line = "تحب أوريك المنتجات المتاحة عندنا والأسعار؟"
+                turn = replace(turn, execution=replace(turn.execution, response=turn.response.model_copy(
+                    update={"reply": _promise_line, "orderCandidate": None, "selection": None})))
+    except Exception as error:
+        _log_failure('false_handover_promise', error)
+    # A line that calls the same thing available and unavailable contradicts itself: "بالنسبة للـ2 قطع ... (متاح)،
+    # والكمية دي مش متاحة". The availability tag goes, the honest sentence stays.
+    try:
+        _contra = getattr(getattr(getattr(turn, "execution", None), "response", None), "reply", "") or ""
+        if "(متاح)" in _contra and ("مش متاحة" in _contra or "مش متاح" in _contra):
+            turn = replace(turn, execution=replace(turn.execution, response=turn.response.model_copy(
+                update={"reply": _contra.replace("(متاح)", "").replace("  ", " ").strip()})))
+    except Exception as error:
+        _log_failure('availability_contradiction', error)
+    # "تمام اعمل أوردر" while a product is already in view is a request to order that product, not a request to
+    # name one: the turn answered it with "اكتبلي اسم المنتج اللي عايزه" and dropped the candle she had chosen.
+    try:
+        _order_now = getattr(getattr(getattr(turn, "execution", None), "response", None), "reply", "") or ""
+        _order_product = (locals().get("carried_product") or locals().get("_customer_named")
+                          or (locals().get("_prev_named") or [None])[0])
+        if _order_product is None:
+            # The carry can be empty by this point: the product the bot just showed is still the one she means, so
+            # it is read back from the last AI reply when exactly one product is named in it.
+            for _orow in reversed(getattr(locals().get("prepared"), "messages", ()) or ()):
+                if str(getattr(_orow, "sender_type", "")).upper() != "AI":
+                    continue
+                _otext = normalize(str(getattr(_orow, "content", "") or ""))
+                _ohits = [product for product in (locals().get("_catalogue_now") or ())
+                          if normalize(str(getattr(product, "name", "") or ""))
+                          and normalize(str(getattr(product, "name", "") or "")) in _otext]
+                if len(_ohits) == 1:
+                    _order_product = _ohits[0]
+                break
+        _order_named = bool(_order_product is not None
+                            and normalize(str(getattr(_order_product, "name", "") or ""))
+                            and normalize(str(getattr(_order_product, "name", "") or "")) in normalize(_order_now))
+        if ((_ORDER_REQUEST.search(body.message or "") or _ORDER_REQUEST.search(normalize(body.message or "")))
+                and _order_product is not None and not _order_named):
+            _oprice = getattr(_order_product, "basePrice", None)
+            _oline = (str(getattr(_order_product, "name", "") or "")
+                      + (f" بـ{_oprice} جنيه." if _oprice is not None else ".")
+                      + " محتاج كام قطعة؟")
+            turn = replace(turn, execution=replace(turn.execution, response=turn.response.model_copy(
+                update={"reply": _oline, "orderCandidate": None})))
+    except Exception as error:
+        _log_failure('order_request_with_product', error)
+    # An address is a slot value, never a reason to show the summary again: her address was answered with
+    # "ملخص طلبك: ..." and the address itself was never recorded.
+    try:
+        _addr_now = getattr(getattr(getattr(turn, "execution", None), "response", None), "reply", "") or ""
+        _addr_prev = locals().get("previous")
+        if ((_ADDRESS_HINT.search(body.message or "") or _ADDRESS_HINT.search(normalize(body.message or "")))
+                and _addr_prev is not None
+                and re.search(r"ملخص طلبك|ملخص الطلب|الإجمالي|الاجمالي", _addr_now)):
+            _addr_said = _customer_slots([body.message or ""], order_open=True)
+            _addr_value = _addr_said.get("shippingAddress")
+            if _addr_value:
+                _addr_draft = OrderManager.modify(_addr_prev, shippingAddress=_addr_value)
+                _addr_q = _next_checkout_question(_addr_draft)
+                turn = replace(turn, execution=replace(turn.execution, response=turn.response.model_copy(
+                    update={"reply": "تمام، العنوان اتسجل." + (" " + _addr_q if _addr_q else ""),
+                            "orderDraft": _addr_draft, "orderCandidate": None})))
+    except Exception as error:
+        _log_failure('address_slot_over_summary', error)
+    # A quantity that the shop cannot send is answered and clamped in the draft; it is not something the owner has
+    # to review. The model's own refusal sentence came with an orderCandidate whose reviewReasons force
+    # requiresReview=True in the response validator, which put an ordinary "قطعتين" turn in her review list.
+    try:
+        _qty_now = getattr(getattr(getattr(turn, "execution", None), "response", None), "reply", "") or ""
+        _qty_said = normalize(body.message or "")
+        _qty_reply = ("الكمية" in _qty_now and ("مش متاحة" in _qty_now or "أقل من" in _qty_now
+                                                or "متاح أقل" in _qty_now))
+        _qty_asked = bool(re.search(r"[0-9٠-٩]|قطعة|قطعتين|قطع|كمية", _qty_said))
+        if _qty_reply and _qty_asked:
+            turn = replace(turn, execution=replace(turn.execution, response=turn.response.model_copy(
+                update={"requiresReview": False, "orderCandidate": None})))
+    except Exception as error:
+        _log_failure('quantity_review_flag', error)
+
     return turn,status

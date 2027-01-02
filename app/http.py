@@ -97,7 +97,7 @@ def create_app(settings: Settings | None = None, providers: Providers | None = N
 
     @app.get("/", tags=["health"])
     async def root() -> dict[str, Any]:
-        return {"service": "brandora-ai", "status": "ok", "docs": "/docs", "build": "v91cand-cefc1c65"}
+        return {"service": "brandora-ai", "status": "ok", "docs": "/docs", "build": "v154cand-2d70f83"}
 
     @app.get("/health/live",tags=["health"])
     async def live():

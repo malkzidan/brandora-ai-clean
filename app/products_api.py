@@ -221,7 +221,8 @@ def build_products_router(settings, *, transport=None, model_client=None):
                                             timeout=settings.integration_timeout_seconds)
                 result=turn.response
                 carried=getattr(result,"selection",None)
-                result = CanonicalAiResponse.model_validate({**result.model_dump(mode="json"),"selection":carried})
+                result = CanonicalAiResponse.model_validate({**result.model_dump(mode="json"),"selection":carried,
+                                                              "handoffReason":getattr(result,"handoffReason",None)})
                 response.headers["X-AI-History-Status"]=history_status
                 response.headers["X-AI-Contract"]="conversation-tools-v1"
                 response.headers["X-AI-Understanding-Provider"]=turn.understanding.source.split("_")[0]

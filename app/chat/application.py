@@ -1,5 +1,6 @@
 """Session-owned conversational composition over the existing standalone stack."""
 import asyncio
+import re
 from dataclasses import asdict, dataclass, field, replace
 from uuid import uuid4
 
@@ -13,6 +14,29 @@ from ..data.history import _ASKS_FOR_THE_REST
 from ..pipeline.standalone import BoundHistory, StandalonePipeline, StandaloneExecutionResult, TurnBinding
 from ..pipeline.evidence_planner import EvidencePlanner, Resolution, GroundedStatement, EvidenceSource, _wants_to_buy
 from ..schemas.response import E03Intent, ReviewReason
+def _count_that_is_really_an_option(quantity, plan):
+    """A number that is one of the declared option values of the products in view is that option, not a count.
+
+    "18" answers the size question on a bracelet sized 16 and 18. When the number reaches the plan as a requested
+    quantity, the evidence handed to the composer says she asked for eighteen pieces, and the composer writes a
+    sentence about a quantity she never gave and about stock it cannot send. The plan is the last place the
+    mistake can be stopped before prose is written from it, so it is stopped here: no requested quantity at all.
+    """
+    if quantity is None:
+        return None
+    said = str(quantity)
+    for variant in getattr(plan, "variants", ()) or ():
+        for _key, value in (getattr(variant, "option_values", ()) or ()):
+            if said in re.findall(r"\d+", normalize(str(value))):
+                return None
+    for product in getattr(plan, "products", ()) or ():
+        for _key, values in (getattr(product, "declared_options", ()) or ()):
+            for value in values or ():
+                if said in re.findall(r"\d+", normalize(str(value))):
+                    return None
+    return quantity
+
+
 from ..pipeline.price_comparison import compare_verified_pair
 from ..schemas.backend import InventoryState
 from ..schemas.backend import ExpectedScope
@@ -92,6 +116,38 @@ class ChatSession:
         client = getattr(interpreter, 'client', None)
         self._expander = CatalogQueryExpander(client, interpreter.settings) if client is not None else None
         self._lock = asyncio.Lock()
+
+    def _a_phone_is_a_field_value(self, text, execution, understood):
+        """A phone number is a field value, not something to compose prose about.
+
+        On the confirming stage the model wrote the order summary over the recorded number and the acknowledgement
+        never reached the customer, because a sentence written after composition cannot survive the composer. The
+        turn that is nothing but a number is therefore answered here, from the draft the Backend holds, before the
+        composer's sentence can stand in for it. Anything else in the message (a name, an address, a product) is
+        left exactly as it was, and nothing about the draft is written or renumbered.
+        """
+        if not self._only_a_phone(text):
+            return execution
+        draft = getattr(self._data, "order_draft", None)
+        if draft is None or not getattr(draft, "items", None):
+            return execution
+        if getattr(understood.meaning, "language", "ar") != "ar":
+            return execution
+        response = execution.response
+        return replace(execution, response=response.model_copy(
+            update={"reply": "تمام، الرقم اتسجل.", "requiresReview": False, "orderCandidate": None}))
+
+    @staticmethod
+    def _only_a_phone(text):
+        """True when the message is nothing but the number: no name, no address, no product beside it."""
+        said = normalize(str(text or ""))
+        said = re.sub(r"[\d\s+\-()]", " ", said)
+        words = [word for word in said.split() if word not in
+                 {"رقمي", "رقم", "موبايل", "تليفون", "هاتف", "phone", "number", "هو", "ده", "دا", "هي",
+                  "على", "علي", "بتاعي", "الجديد", "جديد", "كمان"}]
+        if words:
+            return False
+        return bool(re.search(r"\d{8,}", str(text or "").replace(" ", "")))
 
     async def reset(self):
         async with self._lock:
@@ -188,6 +244,7 @@ class ChatSession:
                 if _said and _said not in self.store_facts:
                     self.store_facts = (self.store_facts + [_said])[-3:]
             self.selection = replace(self.selection, shown=self._shown_after(execution, previous_shown))
+            execution = self._a_phone_is_a_field_value(text, execution, understood)
             tools = tuple(dict.fromkeys(out.envelope.tool for out in execution.retrieval.evidence if out.envelope))
             return ChatTurn(execution, understood, tools)
 
@@ -247,7 +304,8 @@ class ConversationPlanner(EvidencePlanner):
                                (EvidenceSource("deterministic_template", None, "read_only_safety"),)),))
         if self._meaning.act == "other":
             return plan
-        plan = replace(plan, language=self._meaning.language, requested_quantity=self._meaning.quantity,
+        plan = replace(plan, language=self._meaning.language,
+                       requested_quantity=_count_that_is_really_an_option(self._meaning.quantity, plan),
                        intent=(E03Intent.PURCHASE_INTENT if self._meaning.act == "purchase" and not plan.comparison
                                and plan.resolution == Resolution.SINGLE_VARIANT
                                and not is_price_comparison(inquiry.text)

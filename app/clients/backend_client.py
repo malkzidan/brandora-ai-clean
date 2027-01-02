@@ -38,7 +38,7 @@ class BackendResponseError(BackendClientError):
 
 
 _TOOLS = {
-    "get_products": (set(), {"limit", "offset"}),
+    "get_products": (set(), {"limit", "offset", "isActive"}),
     "get_product_details": ({"productId"}, set()),
     "get_product_variants": ({"productId"}, {"limit", "offset"}),
     "get_variant_details": ({"productId", "variantId"}, set()),
@@ -320,8 +320,12 @@ class BackendClient:
         if not valid:
             raise BackendResponseError("Invalid Backend pagination envelope")
 
-    async def get_products(self, limit: int = 20, offset: int = 0, *, context_token: str) -> dict[str, Any]:
-        return await self.call_tool("get_products", {"limit": limit, "offset": offset}, context_token=context_token)
+    async def get_products(self, limit: int = 20, offset: int = 0, *, context_token: str,
+                           isActive: bool | None = None) -> dict[str, Any]:
+        args: dict[str, Any] = {"limit": limit, "offset": offset}
+        if isActive is not None:
+            args["isActive"] = isActive
+        return await self.call_tool("get_products", args, context_token=context_token)
 
     async def get_product_details(self, product_id: str, *, context_token: str) -> dict[str, Any]:
         return await self.call_tool("get_product_details", {"productId": product_id}, context_token=context_token)

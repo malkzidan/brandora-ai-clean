@@ -106,6 +106,7 @@ _HOW_TO_ORDER = re.compile(r"(?:اعرف|اقدر|ممكن|ينفع)\s*(?:اطل
                            # franco forms of the same question
                            r"(?:a3mel|a3ml|a3mal)\s*(?:order|awrder)|(?:order|awrder)\s*(?:ezay|ezzay|ezzay)|"
                            r"ezay\s*(?:a3mel|a3ml|a3mal)\s*(?:order|awrder)")
+_HOW_QUESTION = re.compile(r"ازاي|إزاي|إزاى|كيف|طريقة|how")
 _META_QUESTION = re.compile(r"(?:ya3ni|يعني|معني|معنى)\s+(?:eh|eih|ايه|إيه)|what does .{1,40} mean")
 
 
@@ -418,7 +419,11 @@ def layer1_intent(text: str) -> Intent | None:
     if is_brand_check(text):
         return Intent.BRAND_CHECK
     _how_to = _HOW_TO_ORDER.search(normalized)
-    if _how_to and not _names_something_after(normalized, _how_to.end()):
+    # "اعمل اوردر" is a how-to only when it is asked as one: "تمام اعمل أوردر" is a customer placing an order, and
+    # it was answered with the whole how-to-order explainer instead of the candle she had just chosen.
+    _how_to_asked = bool(_HOW_QUESTION.search(normalized)
+                         or re.match(r"^(?:ممكن|ينفع|اقدر|أقدر|اعرف|أعرف)", normalized))
+    if _how_to and _how_to_asked and not _names_something_after(normalized, _how_to.end()):
         # "ازاي اطلب؟" / "ممكن اطلب؟" asks how ordering works. "ممكن اطلب شنطة كروشية" is an order for the
         # thing it names: the how-to phrase is only a how-to when nothing product-like follows it.
         return Intent.HELP

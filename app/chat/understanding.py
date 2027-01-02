@@ -369,6 +369,32 @@ def _goes_back_to_a_product(text: str) -> bool:
     return bool({term for term in search_terms(text) if term not in _GO_BACK_FILLER})
 
 
+def _a_number_that_is_an_option_is_not_a_count(quantity, previous, options):
+    """A number that is a declared option value of the product in view is that option, never a count.
+
+    "18" answers the size question on a bracelet sized 16 and 18. Read as a quantity it went into the rulesHint
+    handed to the model ("she asked for 18"), and the model then wrote a sentence about a quantity she never gave
+    and about stock it could not send. The number is stopped here, before it becomes evidence.
+    """
+    if quantity is None:
+        return None
+    said = str(quantity)
+    declared = set()
+    for value in (options or {}).values():
+        declared |= set(re.findall(r"\d+", normalize(str(value))))
+    for product in getattr(previous, "products", ()) or ():
+        for values in (getattr(product, "options", None) or {}).values():
+            for value in values or ():
+                declared |= set(re.findall(r"\d+", normalize(str(value))))
+        # The declared options are not always on the product row: this store keeps them on its variants.
+        for variant in (getattr(product, "variants", ()) or ()):
+            values = ((variant.get("optionValues") if isinstance(variant, dict)
+                       else getattr(variant, "optionValues", {})) or {})
+            for value in values.values():
+                declared |= set(re.findall(r"\d+", normalize(str(value))))
+    return None if said in declared else quantity
+
+
 def _rules_meaning(text: str, previous: Selection, ordinal: bool = False):
     original = text
     text=strip_order_filler(selection_text(text)) or selection_text(text)
@@ -443,6 +469,7 @@ def _rules_meaning(text: str, previous: Selection, ordinal: bool = False):
                         and purchase and not price and not comparing and intent not in CONVERSATIONAL)
     if quantity is not None and not 1 <= quantity <= 10000:
         quantity = None
+    quantity = _a_number_that_is_an_option_is_not_a_count(quantity, previous, options)
     # A new named product supersedes prior selections. Only a single previous
     # candidate can support an implicit reference; ambiguity is never collapsed.
     named = bool(product_anchors(text))
@@ -932,6 +959,17 @@ class ConversationInterpreter:
                 or not getattr(self.settings, "model_understanding_enabled", False)):
             return rules
         from .model_turn import COUNTERS
+        # LLM-first: the model reads every turn, and its reading is the one used. The deterministic reading is the
+        # fallback when the model is unavailable or says it cannot tell, and the guards downstream still decide what
+        # may be printed and whether an order may move. Set MODEL_UNDERSTANDING_FIRST=off to go back to rules-first.
+        _model_first = bool(getattr(self.settings, "model_understanding_first", True))
+        if _model_first:
+            _reading = await self._model_reading(text, previous)
+            if _reading is not None and _reading.intent != "unclear":
+                COUNTERS.readings += 1
+                return self._from_reading(text, previous, _reading, started)
+            COUNTERS.fallbacks += 1
+            return rules
         if not _uncertain(rules):
             # A conversational turn the rules already decided (an off-topic redirect, a description request, a
             # clarify, small talk): the decision stands, and the model is asked for its sentence only, so the
